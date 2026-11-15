@@ -50,6 +50,8 @@ If the input has no size label or carries `size:task`, stop and tell the user. R
 
 Read `CONTEXT.md` if present and respect ADRs in the touched area. Use the project's domain glossary throughout.
 
+Get up to speed on the project's goals, roadmap, and completed work. The children should fulfill the issue's goals and contribute to the broader objectives through thoughtful, well-designed code and polished UI where relevant.
+
 - **`size:feature` and `size:slice` inputs**: explore the codebase using the spec's named modules, types, and packages as entry points. Children should land grounded in real file paths and existing module boundaries.
 - **`size:initiative` inputs**: codebase exploration is optional. Initiatives are outcome-shaped; feature children are still under-specified at this point.
 
@@ -62,6 +64,8 @@ Build the per-child plan using these rules:
 - **Demoable progressions where possible.** Sequence children so each one lands a visible checkpoint. Foundational work (schema, plumbing) goes early; user-visible work follows.
 - **Reordering allowed.** Deviate from any implied sequencing in the input spec if a different order is more demoable or testable.
 - **Many thin over few thick.** When in doubt, split.
+
+Use an independent agent to check the draft decomposition and perform an adversarial review against the issue's goals and broader project context. You may also delegate the decomposition itself to an agent. Address substantive findings before presenting the breakdown to the user.
 
 ### 5. Quiz the user
 
