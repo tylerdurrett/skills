@@ -37,3 +37,7 @@ Once everything comes back, review ALL the work against the original stated goal
 Open the pr and leave me on a branch for the PR so I can review. 
 
 You know how to best structure the agent delegations so I'll leave the details of that to you.
+
+## The Big Picture
+
+Make sure that you're aware of the larger project goals and/or roadmap, the existing work that's been done, and the goals of this milestone or larger set of work and of this issue specifically. Keep working on this until it works perfectly, and if you need to make any minor spec changes based on new findings to keep the issue in line with our goals, you may do so.
