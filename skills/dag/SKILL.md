@@ -128,7 +128,7 @@ It reads `<N>`'s body, and if it has a `## Sub-issue DAG` section, re-queries th
 
 This is the hook other skills use to keep a chart live without re-running the agent flow:
 
-- **`/ship`** runs it against the closed child's parent after every close/merge, at any tier — the merged node turns green. Best-effort; a stale chart never blocks a ship.
+- **`/finish`** runs it against the closed child's parent after every close/merge, at any tier — the merged node turns green. Best-effort; a stale chart never blocks a ship.
 
 Because each run recomputes every node from live state and writes a complete body, concurrent refreshes are last-writer-wins with no corruption: a lost update self-heals on the next call. It does **not** add or remove nodes — if the child set changed, re-run the full authoring flow (Steps 1–6) to restructure.
 

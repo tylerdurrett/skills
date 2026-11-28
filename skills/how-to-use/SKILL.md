@@ -82,13 +82,13 @@ this hierarchy.
 6. **`/easy-auto`** implements the task end-to-end on a branch off its
    parent's integration branch, then opens a PR for review. It can also
    take a whole slice in one run.
-7. **`/ship`** lands the PR, closes the task, prunes the local branch.
+7. **`/finish`** lands the PR, closes the task, prunes the local branch.
 
 **Per parent**, once all its children are closed:
 
-- Run **`/ship`** on the slice to promote its integration branch onto
+- Run **`/finish`** on the slice to promote its integration branch onto
   the feature's branch. Intermediate; not user-visible yet.
-- Run **`/ship`** on the feature to promote its branch onto `main`.
+- Run **`/finish`** on the feature to promote its branch onto `main`.
   This is the production-visible moment.
 - Initiatives close manually; the maintainer decides when the
   Definition of done is met.
@@ -126,7 +126,7 @@ Code flows up the hierarchy the same way the spec hierarchy flows down:
           └── slice/issue-<S>-<slug>        created when the slice is multi-task
                └── <type>/issue-<T>-<slug>  task branch
 
-Each task's PR targets its parent's integration branch. `/ship` walks
+Each task's PR targets its parent's integration branch. `/finish` walks
 promotions up the tree.
 
 ## A few helpers

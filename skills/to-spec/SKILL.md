@@ -63,7 +63,7 @@ Accept a `wayfinder:map` only when every ticket is closed and no fog remains. Sy
    gh issue edit <N> --body-file -   # rewritten body with **Part of:** #<P> on the first line
    ```
 
-   `**Part of:**` is a load-bearing greppable anchor used by `/ship` (at the slice and feature tiers) to walk upward.
+   `**Part of:**` is a load-bearing greppable anchor used by `/finish` (at the slice and feature tiers) to walk upward.
 
 7. **Print the end-of-run output** following the three-block template:
 

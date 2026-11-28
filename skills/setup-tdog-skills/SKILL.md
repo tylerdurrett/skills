@@ -1,6 +1,6 @@
 ---
 name: setup-tdog-skills
-description: Scaffold the per-repo configuration the tdog engineering skills assume — an `## Agent skills` block in CLAUDE.md/AGENTS.md, the canonical docs under `docs/agents/`, and the integration-branch ADR under `docs/adr/`. Run before first use of `/wayfinder`, `/triage`, `/to-spec`, `/decompose`, `/check`, `/audit`, `/ship`, or `/grill-with-docs` — or any time those skills appear to be missing context about the issue tracker, the label vocabulary, the integration-branch convention, or the domain doc layout.
+description: Scaffold the per-repo configuration the tdog engineering skills assume — an `## Agent skills` block in CLAUDE.md/AGENTS.md, the canonical docs under `docs/agents/`, and the integration-branch ADR under `docs/adr/`. Run before first use of `/wayfinder`, `/triage`, `/to-spec`, `/decompose`, `/check`, `/audit`, `/finish`, or `/grill-with-docs` — or any time those skills appear to be missing context about the issue tracker, the label vocabulary, the integration-branch convention, or the domain doc layout.
 disable-model-invocation: true
 ---
 
@@ -12,7 +12,7 @@ Scaffold the per-repo configuration the tdog engineering skill set assumes:
 - **Triage labels** — the strings used for the canonical state vocabulary, including the `cleanup` category for out-of-scope housekeeping.
 - **Domain docs** — where `CONTEXT.md` and ADRs live, and the consumer rules for reading them.
 
-Plus four fixed-shape documents that every workflow skill grep's against (not user-configurable), and the integration-branch ADR (referenced by `/triage`, `/decompose`, and `/ship`; numbered 0001 by default, bumped to the next free slot if the repo already has ADRs occupying it).
+Plus four fixed-shape documents that every workflow skill grep's against (not user-configurable), and the integration-branch ADR (referenced by `/triage`, `/decompose`, and `/finish`; numbered 0001 by default, bumped to the next free slot if the repo already has ADRs occupying it).
 
 This is a prompt-driven skill, not a deterministic script. Explore, present what you found, confirm with the user, then write. Assume the user does not know what these terms mean — each section is preceded by a short explainer.
 
@@ -120,7 +120,7 @@ These come along for free, regardless of the answers above:
 - **`docs/agents/README.md`** — the system overview every workflow skill references. Fixed convention.
 - **`docs/agents/output-format.md`** — the end-of-run output template every workflow skill grep's against. Fixed convention.
 - **`docs/agents/lifecycle-initiative.md`** — initiative-tier rules (`<!-- progress-comment:initiative -->` marker, manual closure, two-phase intent → materialization). Fixed convention.
-- **`docs/adr/NNNN-issues-branch-from-parent-integration-branch.md`** — referenced by `/triage`, `/decompose`, and `/ship`. Drops in from the template at `templates/adr/0001-*.md`. Default slot is `0001`; if `docs/adr/` already has ADRs, scan for the highest existing number and use the next free slot instead. Either way, rewrite the file's header `# ADR-NNNN — …` to match the chosen number, and update the references in the freshly-written `docs/agents/README.md` (the link in the "Integration branches" section) and in [issue-tracker-local-markdown.md](./templates/agents/issue-tracker-local-markdown.md) before writing. **Do not** patch references inside the consumer skills under `skills/` — those live in the published library, not the user's repo.
+- **`docs/adr/NNNN-issues-branch-from-parent-integration-branch.md`** — referenced by `/triage`, `/decompose`, and `/finish`. Drops in from the template at `templates/adr/0001-*.md`. Default slot is `0001`; if `docs/adr/` already has ADRs, scan for the highest existing number and use the next free slot instead. Either way, rewrite the file's header `# ADR-NNNN — …` to match the chosen number, and update the references in the freshly-written `docs/agents/README.md` (the link in the "Integration branches" section) and in [issue-tracker-local-markdown.md](./templates/agents/issue-tracker-local-markdown.md) before writing. **Do not** patch references inside the consumer skills under `skills/` — those live in the published library, not the user's repo.
 
 ### 3. Confirm and edit drafts
 
@@ -156,7 +156,7 @@ If an `## Agent skills` block already exists in the chosen file, update its cont
 
 #### 4c. Write the `## Agent skills` block
 
-Keep this block minimal. The chosen memory file (`CLAUDE.md` / `AGENTS.md`) loads into **every** agent session, so cost-per-token is highest here. Everything the block could spell out — the label vocabulary, the integration-branch rule, the domain layout, the initiative lifecycle, the output format — is already written once in `docs/agents/*` and restated in `docs/agents/README.md`, and every consuming skill (`/triage`, `/ship`, `/decompose`, `/check`, `/audit`, `/to-spec`) links the relevant `docs/agents/*` doc and the ADR directly by relative path. An in-file copy is pure duplication that drifts. The block's only job is to point a fresh agent at the README and name the tracker.
+Keep this block minimal. The chosen memory file (`CLAUDE.md` / `AGENTS.md`) loads into **every** agent session, so cost-per-token is highest here. Everything the block could spell out — the label vocabulary, the integration-branch rule, the domain layout, the initiative lifecycle, the output format — is already written once in `docs/agents/*` and restated in `docs/agents/README.md`, and every consuming skill (`/triage`, `/finish`, `/decompose`, `/check`, `/audit`, `/to-spec`) links the relevant `docs/agents/*` doc and the ADR directly by relative path. An in-file copy is pure duplication that drifts. The block's only job is to point a fresh agent at the README and name the tracker.
 
 Default to the bare pointer:
 
@@ -230,4 +230,4 @@ After a fresh run in a previously-unconfigured repo, all of the following should
 - It does not edit the workflow skills under `skills/`. Those are the published library; the user's repo's `docs/agents/` is the configuration surface.
 - It does not seed `CONTEXT.md` or any ADR other than the integration-branch one. `/grill-with-docs` is the producer for both.
 - It does not create initial specs or initiatives. `/to-spec` is the producer.
-- It does not support tracker backends other than GitHub. Local markdown, Linear, Jira, and GitLab would need adapter work in the consumer skills (`/wayfinder`, `/triage`, `/decompose`, `/ship`, `/to-spec`, `/audit`, `/check`) before they could be offered here. The local-markdown template file at `templates/agents/issue-tracker-local-markdown.md` is kept as forward-compatible scaffolding for that future work.
+- It does not support tracker backends other than GitHub. Local markdown, Linear, Jira, and GitLab would need adapter work in the consumer skills (`/wayfinder`, `/triage`, `/decompose`, `/finish`, `/to-spec`, `/audit`, `/check`) before they could be offered here. The local-markdown template file at `templates/agents/issue-tracker-local-markdown.md` is kept as forward-compatible scaffolding for that future work.

@@ -18,7 +18,7 @@ mkdir -p .claude && npx skills@latest add tylerdurrett/skills
 
 ## First-time setup
 
-Several of the engineering skills below (`wayfinder`, `triage`, `to-spec`, `decompose`, `check`, `audit`, `ship`) assume a configured tracker, label vocabulary, integration-branch convention, and a `docs/agents/` directory in your repo. Run `setup-tdog-skills` once after install to scaffold all of that:
+Several of the engineering skills below (`wayfinder`, `triage`, `to-spec`, `decompose`, `check`, `audit`, `finish`) assume a configured tracker, label vocabulary, integration-branch convention, and a `docs/agents/` directory in your repo. Run `setup-tdog-skills` once after install to scaffold all of that:
 
 ```
 /setup-tdog-skills
@@ -59,7 +59,7 @@ A four-tier flow — initiative → feature → slice → task — that publishe
 | [audit](skills/audit/) | Heavier multi-agent (Claude + Codex) version of `/check`, with writes back to the tracker on approval. |
 | [easy-auto](skills/easy-auto/) | Orchestrate a `size:task` or `size:slice` end-to-end with sub-agents (plan, review, parallel worktree implementation, code review) and open one PR. |
 | [auto-feature](skills/auto-feature/) | Orchestrate a `size:feature` by delegating each slice to `/easy-auto`. |
-| [ship](skills/ship/) | Tier-aware close-out: squash-merge tasks, promote slices/features upward, refuse initiatives (those close manually). |
+| [finish](skills/finish/) | Tier-aware close-out: squash-merge tasks, promote slices/features upward, refuse initiatives (those close manually). |
 
 ### Project docs
 

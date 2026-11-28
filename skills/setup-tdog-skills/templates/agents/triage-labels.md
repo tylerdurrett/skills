@@ -16,7 +16,7 @@ Every lifecycle issue on the tracker is a **spec** (the generic name for a captu
 | Initiative | A directed effort toward an outcome. Groups multiple features. Closes manually.               |
 | Feature    | A meaningful unit of user-facing value. Decomposes into slices. Has an integration branch.    |
 | Slice      | A vertical cut of a feature, demoable end-to-end. Always decomposes into multiple tasks.      |
-| Task       | One PR's worth of work. Ships via `/easy-auto` + `/ship`.                                     |
+| Task       | One PR's worth of work. Ships via `/easy-auto` + `/finish`.                                     |
 
 A slice can sit under a feature (typical) or be an orphan (ad-hoc multi-task work, not part of any feature). Same operational behavior either way.
 
@@ -69,9 +69,9 @@ Tracks active work. Set automatically by lifecycle skills; do not edit manually 
 Transitions:
 
 - **`size:initiative`**: `(no state)` → `in-progress` (when first child feature is materialized) → closed (manual; initiatives close on `Definition of done` met, not on all-children-closed).
-- **`size:feature`**: `(no state)` → `in-progress` (when `/decompose` runs) → closed (via `/ship` once all slices have shipped).
-- **`size:slice`**: `ready-for-agent` → `in-progress` (when `/decompose` runs) → closed (via `/ship` once all tasks have shipped, or via `/ship` defensive close if absorbed elsewhere).
-- **`size:task`**: `ready-for-agent` → `in-progress` (when its PR opens) → closed (via `/ship`).
+- **`size:feature`**: `(no state)` → `in-progress` (when `/decompose` runs) → closed (via `/finish` once all slices have shipped).
+- **`size:slice`**: `ready-for-agent` → `in-progress` (when `/decompose` runs) → closed (via `/finish` once all tasks have shipped, or via `/finish` defensive close if absorbed elsewhere).
+- **`size:task`**: `ready-for-agent` → `in-progress` (when its PR opens) → closed (via `/finish`).
 
 The lifecycle label and the state-axis labels are mutually exclusive: when `in-progress` goes on, the previous state label comes off in the same `gh issue edit` call. A spec carrying both `in-progress` and a state label is drift; `/triage` will surface it.
 

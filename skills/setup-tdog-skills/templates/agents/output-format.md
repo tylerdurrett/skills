@@ -115,7 +115,7 @@ Decomposed feature #82 into 4 slices (#83–#86), declared the feature integrati
 > Next step: `/triage #83`. First slice still needs sizing and a brief.
 ```
 
-### A `/ship` run at the task tier
+### A `/finish` run at the task tier
 
 ```
 Shipped task #143 via PR #144. The export-pipeline slice now has 3 of 4 tasks landed.
@@ -127,7 +127,7 @@ Shipped task #143 via PR #144. The export-pipeline slice now has 3 of 4 tasks la
 > Next step: `/easy-auto #145`. Last open task on the same slice.
 ```
 
-### A `/ship` run at the feature tier
+### A `/finish` run at the feature tier
 
 ```
 Feature #82 shipped to production. Bulk CSV export is live.
@@ -147,5 +147,5 @@ The outcome line carries the moment-of-truth: "shipped to production" for featur
 - Repeating the artifact URL in three different forms.
 - Listing what the skill did NOT do. The user knows.
 - Mixing the next-step recommendation into the outcome line. Keep block 3 separate.
-- Hard-coded next steps that don't match the run's actual state ("now run /ship #<feature>" when no feature is ready to ship).
+- Hard-coded next steps that don't match the run's actual state ("now run /finish #<feature>" when no feature is ready to ship).
 - Recommending a skill outside the lifecycle loop (e.g. `/diagnose`, `/improve-codebase-architecture`) as the "next step." Those are reached for directly by the maintainer, never as a workflow handoff.

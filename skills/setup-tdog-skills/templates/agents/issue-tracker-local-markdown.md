@@ -4,7 +4,7 @@ Specs (initiatives, features, slices, tasks) for this repo live as markdown file
 
 For the canonical hierarchy and label vocabulary, see [triage-labels.md](triage-labels.md). At a glance: initiative → feature → slice → task → PR. Every file is a "spec" of some size; size determines which decomposition step applies next.
 
-> **Heads-up.** The workflow skills (`/triage`, `/decompose`, `/ship`, etc.) are currently written against the GitHub tracker — they shell out to `gh issue *`. Picking local-markdown means the spec files exist and this doc describes the shape, but those skills will refuse or no-op until they grow a local-markdown code path. Treat this variant as the file convention; expect to patch the consumer skills before they work end-to-end. The convention below is what they will read once patched.
+> **Heads-up.** The workflow skills (`/triage`, `/decompose`, `/finish`, etc.) are currently written against the GitHub tracker — they shell out to `gh issue *`. Picking local-markdown means the spec files exist and this doc describes the shape, but those skills will refuse or no-op until they grow a local-markdown code path. Treat this variant as the file convention; expect to patch the consumer skills before they work end-to-end. The convention below is what they will read once patched.
 
 ## File layout
 

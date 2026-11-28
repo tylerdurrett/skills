@@ -38,12 +38,12 @@ a feature that descends from an initiative still branches off `main`.
 
 `Closes #N` on a PR essentially never auto-closes its referenced issue
 under this rule, because almost every PR targets a non-default branch.
-Skills that merge PRs (`/ship`) therefore always close the leaf
+Skills that merge PRs (`/finish`) therefore always close the leaf
 issue explicitly.
 
 When all of a parent's children close, the parent's integration branch
 is ready to promote upward to its own parent's branch. This is the
-recursive shape captured in tier-aware `/ship`.
+recursive shape captured in tier-aware `/finish`.
 
 ## Alternatives rejected
 
@@ -64,7 +64,7 @@ recursive shape captured in tier-aware `/ship`.
 - Activity stays scoped to the parent branch until the parent is ready
   to promote. Reviewers see slice/feature-level diffs as coherent units.
 - The recursive promotion pattern is expressible as a single skill
-  (tier-aware `/ship`) that works at any depth.
+  (tier-aware `/finish`) that works at any depth.
 
 **Negative / costs:**
 

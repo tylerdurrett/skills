@@ -1,6 +1,6 @@
 # Initiative lifecycle
 
-How `size:initiative` parent specs move through the tracker. Initiatives differ from features and slices in two load-bearing ways: they have **no integration branch**, and they **close manually** rather than via `/ship`.
+How `size:initiative` parent specs move through the tracker. Initiatives differ from features and slices in two load-bearing ways: they have **no integration branch**, and they **close manually** rather than via `/finish`.
 
 For label semantics, see [triage-labels.md](triage-labels.md). For tracker mechanics, see [issue-tracker.md](issue-tracker.md).
 
@@ -63,7 +63,7 @@ The seeded body for a fresh initiative is:
 _(none yet — populated as features are attached via `/to-spec` or `/decompose`)_
 ```
 
-As features attach, the placeholder is replaced with `- [ ] #<F> — <title>` task-list rows, one per feature, in attachment order. `/ship` (at the feature tier) ticks rows by exact `#<F>` match when a child feature closes.
+As features attach, the placeholder is replaced with `- [ ] #<F> — <title>` task-list rows, one per feature, in attachment order. `/finish` (at the feature tier) ticks rows by exact `#<F>` match when a child feature closes.
 
 The sticky comment is **the canonical record of materialized work**. The initiative body lists un-materialized intent (Candidate features); the sticky comment lists materialized features as linked task-list rows.
 
@@ -113,7 +113,7 @@ An initiative may legitimately:
 
 Closing an initiative is a deliberate user action: edit the issue, drop the `in-progress` label, close with a comment summarizing the outcome. No skill performs this transition automatically.
 
-This is the same discipline the feature ecosystem applies one level down (`/ship` at the feature tier is invoked by the user, never automatically). Escalated further at the initiative layer because an initiative spans more time and more variability than a single feature.
+This is the same discipline the feature ecosystem applies one level down (`/finish` at the feature tier is invoked by the user, never automatically). Escalated further at the initiative layer because an initiative spans more time and more variability than a single feature.
 
 ## What the related skills do
 
@@ -122,6 +122,6 @@ This is the same discipline the feature ecosystem applies one level down (`/ship
 | `/to-spec`         | Publishes the initiative with `size:initiative` + `needs-triage`, infers and attaches a parent if the conversation supplies one, prints the URL plus a one-line nudge pointing at `/triage` as the recommended next step. |
 | `/triage`          | Verifies `size:initiative` (may change it), seeds the sticky progress comment, clears `needs-triage`, applies the next state label, may apply `needs-grilling` when the spec was synthesized rather than grilled. Does not recommend `ready-for-agent`. |
 | `/decompose <I>`   | Materializes child features under the initiative. Removes matching candidate bullets from the body, adds rows to the sticky comment, flips to `in-progress` on first attach. |
-| `/ship` (feature)  | Ticks the matching `- [ ] #<F>` row in the parent initiative's sticky comment when a child feature closes.  |
+| `/finish` (feature)  | Ticks the matching `- [ ] #<F>` row in the parent initiative's sticky comment when a child feature closes.  |
 
 This doc tracks the initiative-level conventions only. The skill-side details (call shapes, idempotency, failure semantics) live in each skill's `SKILL.md`.

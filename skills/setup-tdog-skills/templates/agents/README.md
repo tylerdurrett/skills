@@ -61,13 +61,13 @@ The same five-step loop runs at every tier from initiative down to slice.
                     ┌──────────▼───────────┐
                     │ Final, per task:     │
                     │  /easy-auto          │   opens the PR
-                    │  /ship               │   merges it
+                    │  /finish             │   merges it
                     └──────────┬───────────┘
                                │ (recurse upward)
                                │
                     ┌──────────▼───────────┐
                     │ Promote, per parent: │
-                    │  /ship               │   tier-aware:
+                    │  /finish             │   tier-aware:
                     │                      │   slice → feature branch
                     │                      │   feature → main
                     └──────────────────────┘
@@ -112,7 +112,7 @@ The full skill set, organized by phase of the loop.
 
 | Skill   | What it does                                                                                                                                                |
 | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/ship` | Tier-aware. `size:task` squash-merges the PR, closes the task, prunes the local feature branch; falls back to a defensive close (no git operations) when no open PR exists. `size:slice` promotes the slice's integration branch onto the feature's branch (intermediate; not user-visible yet). `size:feature` promotes the feature's branch onto `main` (the actual user-visible production ship) and ticks the parent initiative's progress comment if any. `size:initiative` refuses; initiatives close manually. |
+| `/finish` | Tier-aware. `size:task` squash-merges the PR, closes the task, prunes the local feature branch; falls back to a defensive close (no git operations) when no open PR exists. `size:slice` promotes the slice's integration branch onto the feature's branch (intermediate; not user-visible yet). `size:feature` promotes the feature's branch onto `main` (the actual user-visible production ship) and ticks the parent initiative's progress comment if any. `size:initiative` refuses; initiatives close manually. |
 
 The user-visible-vs-intermediate signal lives in the outcome line of the end-of-run output, not in the skill name. Initiatives close manually because the maintainer decides when the initiative's `Definition of done` is met.
 
@@ -147,7 +147,7 @@ main
                                             <type> is feat/fix/refactor/chore
 ```
 
-Each task's PR targets the slice's integration branch (or the feature's, or `main`, depending on parentage). When all tasks under a slice close, `/ship <slice>` promotes the slice's branch onto the feature's branch. When all slices under a feature close, `/ship <feature>` promotes the feature's branch onto `main`. Initiatives have no integration branch.
+Each task's PR targets the slice's integration branch (or the feature's, or `main`, depending on parentage). When all tasks under a slice close, `/finish <slice>` promotes the slice's branch onto the feature's branch. When all slices under a feature close, `/finish <feature>` promotes the feature's branch onto `main`. Initiatives have no integration branch.
 
 The recursion is captured in [ADR-0001](../adr/0001-issues-branch-from-parent-integration-branch.md): an issue's working branch is its parent's integration branch, walking upward, with `main` as the terminal fallback.
 
@@ -169,7 +169,7 @@ Three principles fall out of how the system was designed:
 
 1. **Alignment before capture, capture before sizing.** You can't write a good spec before you understand what you're building; you can't size what you haven't captured. The loop enforces this ordering.
 2. **The same primitives at every tier.** A feature decomposes into slices the same way a slice decomposes into tasks. One `/decompose`, one `/check`, one `/audit`. Tier-aware, not tier-specific.
-3. **Promotion is recursive, not flat.** Tasks ship onto slices, slices ship onto features, features ship onto `main`. Each promotion is the same operation at a different layer, and one tier-aware `/ship` covers all three. The moment-of-truth (slice promotion is intermediate, feature promotion is the actual production change) lives in the outcome line of the end-of-run output, not in the skill name.
+3. **Promotion is recursive, not flat.** Tasks ship onto slices, slices ship onto features, features ship onto `main`. Each promotion is the same operation at a different layer, and one tier-aware `/finish` covers all three. The moment-of-truth (slice promotion is intermediate, feature promotion is the actual production change) lives in the outcome line of the end-of-run output, not in the skill name.
 
 If you find yourself writing skill prose that violates one of those, push back; the system is shaped to avoid it.
 

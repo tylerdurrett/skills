@@ -1,13 +1,13 @@
 ---
-name: ship
-description: Tier-aware ship skill. Reads the input spec's `size:*` label and dispatches. `size:task` squash-merges the PR, closes the task, prunes the local feature branch; falls back to a defensive close when no open PR exists. `size:slice` opens a promotion PR onto the feature integration branch (or `main` for orphans), prompts merge-now-or-review, closes the slice, deletes the local slice branch. `size:feature` opens the final promotion PR onto `main`, closes the feature, deletes the local feature branch, ticks the parent initiative's progress comment if any. `size:initiative` refuses (initiatives close manually). Use when the user says "ship task <N>", "ship slice <S>", "ship feature <F>", "land PR <#>", "close out slice <S>", "promote feature <F>", or "close task <N> defensively".
+name: finish
+description: Tier-aware finish skill (formerly `/ship`, renamed because Claude Code took that name). Reads the input spec's `size:*` label and dispatches. `size:task` squash-merges the PR, closes the task, prunes the local feature branch; falls back to a defensive close when no open PR exists. `size:slice` opens a promotion PR onto the feature integration branch (or `main` for orphans), prompts merge-now-or-review, closes the slice, deletes the local slice branch. `size:feature` opens the final promotion PR onto `main`, closes the feature, deletes the local feature branch, ticks the parent initiative's progress comment if any. `size:initiative` refuses (initiatives close manually). Use when the user says "ship task <N>", "ship slice <S>", "ship feature <F>", "land PR <#>", "close out slice <S>", "promote feature <F>", or "close task <N> defensively".
 ---
 
-# Ship
+# Finish
 
-A single tier-aware ship skill. The user says "ship the thing"; the skill reads the input's `size:*` label and picks the right mechanics. The moment-of-truth (intermediate vs. user-visible production ship) lives in the outcome line, not in the skill's name.
+A single tier-aware finish skill. The user says "ship the thing"; the skill reads the input's `size:*` label and picks the right mechanics. The moment-of-truth (intermediate vs. user-visible production ship) lives in the outcome line, not in the skill's name.
 
-| Tier              | What `/ship` does                                                                                                                                                  |
+| Tier              | What `/finish` does                                                                                                                                                |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `size:task` (PR open)    | Squash-merge the PR, sync the local base branch, close the task, prune the local feature branch.                                                            |
 | `size:task` (no PR)      | Offer a defensive close: strip active-state labels and close the task on the tracker, no git operations. Use when the work was absorbed elsewhere or dropped. |
@@ -167,7 +167,7 @@ Defense-in-depth: T3 already guaranteed a clean entry, and `checkout` / `pull --
 Three-block template per [output-format.md](../../../docs/agents/output-format.md). Outcome line names the task in plain English. Next-step rules:
 
 - If the parent slice/feature has more open task children -> `> Next step: \`/easy-auto #<next>\`. <reason>.`
-- If the closing task was the parent's last open child -> `> Next step: \`/ship #<parent>\`. <reason>.`
+- If the closing task was the parent's last open child -> `> Next step: \`/finish #<parent>\`. <reason>.`
 - If the task was orphan -> `Stop.`
 
 ### T1d. Defensive close (no open PR)
@@ -182,7 +182,7 @@ gh issue view <N> --json number,state,title,labels,body
 
 - `state` must be `OPEN`. If `CLOSED`, tell the user the task is already closed and stop; do not touch labels on a closed issue (GitHub preserves them as historical record).
 - The size label was already verified as `size:task` in Step 1; no re-check needed here.
-- If the task is itself a parent with open sub-issues (`gh api repos/{owner}/{repo}/issues/<N>/sub_issues`), refuse: close the children first via `/ship` per child, then re-run.
+- If the task is itself a parent with open sub-issues (`gh api repos/{owner}/{repo}/issues/<N>/sub_issues`), refuse: close the children first via `/finish` per child, then re-run.
 
 Surface the situation to the user and confirm before writing:
 
@@ -218,7 +218,7 @@ Closed task #<N> defensively: <task title in plain English>.
 Next-step rules mirror T8:
 
 - If the parent slice/feature has other open task children -> `> Next step: \`/easy-auto #<next>\`. <reason>.`
-- If this task was the parent's last open child -> `> Next step: \`/ship #<parent>\`. <reason>.`
+- If this task was the parent's last open child -> `> Next step: \`/finish #<parent>\`. <reason>.`
 - If the task was orphan -> `Stop.`
 
 Derive the parent from the task body's `**Part of:** #<P>` line if present.
@@ -250,7 +250,7 @@ open_deferred=$(gh api "repos/${owner_repo}/issues/<N>/sub_issues" \
 
 If `open_blocking` is non-empty, stop and tell the user:
 
-> Parent #<N> still has open sub-issues. Close each one via `/ship` (PR-merge or defensive close, picked automatically):
+> Parent #<N> still has open sub-issues. Close each one via `/finish` (PR-merge or defensive close, picked automatically):
 > <list>
 
 Do not force-close children. The user re-engages explicitly per child.
@@ -377,12 +377,12 @@ Surface the new PR URL.
 >
 > Options:
 >   1. **Merge now**. I will run `gh pr merge --merge` and wait for it to land, then continue to final cleanup.
->   2. **Review first**. I will stop here. Re-run `/ship <N>` after you have merged it on GitHub.
+>   2. **Review first**. I will stop here. Re-run `/finish <N>` after you have merged it on GitHub.
 
 Wait for the user's choice.
 
 - **Merge now:** `gh pr merge <pr-number> --merge`. Wait for completion. If the merge fails (CI red, conflicts, branch protection), surface the error and stop; the user resolves and re-runs.
-- **Review first:** stop. Tell the user the PR URL again and the exact re-invocation: `/ship <N>`.
+- **Review first:** stop. Tell the user the PR URL again and the exact re-invocation: `/finish <N>`.
 
 After a successful merge-now, continue to P7 in the same invocation.
 
@@ -490,7 +490,7 @@ If `open_deferred` (from P1) is non-empty, add a **Deferred work carried forward
 Next step:
 
 - Slice whose parent feature still has open sibling slices -> `Stop.` (the user picks the next slice).
-- Slice whose parent feature has zero open children remaining -> `> Next step: \`/ship #<feature>\`. The feature is now ready to ship to production.`
+- Slice whose parent feature has zero open children remaining -> `> Next step: \`/finish #<feature>\`. The feature is now ready to ship to production.`
 - Feature whose parent initiative still has open siblings -> `Stop.` with a note that the initiative remains in flight; close it manually when its Definition of done is met.
 - Orphan slice or feature -> `Stop.`.
 
@@ -516,7 +516,7 @@ See [the dag skill's recolor section](../dag/SKILL.md#refreshing-colors-only-the
 
 - It does not close initiatives. Initiatives close manually; see [docs/agents/lifecycle-initiative.md](../../../docs/agents/lifecycle-initiative.md).
 - It does not delete the remote integration branch at the slice/feature tier. That is a deliberate later action, possibly a future cleanup-sweep skill.
-- It does not merge child PRs onto the integration branch. That happens incrementally via `/ship` at the task tier.
+- It does not merge child PRs onto the integration branch. That happens incrementally via `/finish` at the task tier.
 - It does not roll back a merged promotion. If something goes wrong post-merge, the rollback path is `git revert` on `<promotion-target>` plus the still-present remote integration branch.
 - It does not start the next task. That's `/easy-auto`.
 - It does not override merge style. Task tier is squash; slice/feature tier is merge commit. The shapes carry different audit-trail intent.
@@ -529,14 +529,14 @@ Manual end-to-end checklist: what to run, what to inspect, what "correct" looks 
 ### Task tier: happy path
 
 1. Open a PR for a `size:task` issue (e.g. via `/easy-auto <N>`), get it to clean CI + clean review.
-2. Run `/ship <N>` (or `/ship <PR#>`). Steps T1–T7 should complete: PR squash-merged with `--delete-branch`, base branch fast-forwarded, task issue closed with the "Shipped via #<PR#>" comment, local feature branch force-deleted.
+2. Run `/finish <N>` (or `/finish <PR#>`). Steps T1–T7 should complete: PR squash-merged with `--delete-branch`, base branch fast-forwarded, task issue closed with the "Shipped via #<PR#>" comment, local feature branch force-deleted.
 3. **Inspect the tracker:** the task issue is `CLOSED`. The `ready-for-agent` and `in-progress` labels are stripped. The parent slice/feature panel reflects the closed sub-issue (via GitHub native rollup).
-4. **Inspect the next-step block:** if siblings remain, recommends `/easy-auto #<next>`; if the task was the last open child, recommends `/ship #<parent>`.
+4. **Inspect the next-step block:** if siblings remain, recommends `/easy-auto #<next>`; if the task was the last open child, recommends `/finish #<parent>`.
 
 ### Task tier: defensive close (no open PR)
 
 1. Pre-conditions: a `size:task` `<N>` is `OPEN`, no open PR references `Closes #<N>`. Typical reason: the work was absorbed into another PR, or the scope was dropped.
-2. Run `/ship <N>`. T1 finds zero matching PRs and routes to T1d. The skill surfaces the situation, lists the common reasons, and asks for confirmation before any tracker writes.
+2. Run `/finish <N>`. T1 finds zero matching PRs and routes to T1d. The skill surfaces the situation, lists the common reasons, and asks for confirmation before any tracker writes.
 3. On confirmation, the task is closed with the `ready-for-agent` / `in-progress` labels stripped and a close comment posted (default `"Closed defensively (no PR shipped)."`, or a user-supplied reason verbatim).
 4. **Inspect the tracker:** task is `CLOSED`. No branches were created or deleted.
 5. **Outcome line** reads "Closed task #<N> defensively: <title>." Next-step block follows the same parent-rollup rules as T8.
@@ -544,25 +544,25 @@ Manual end-to-end checklist: what to run, what to inspect, what "correct" looks 
 ### Slice tier: happy path (child of a feature)
 
 1. Pre-conditions: a `size:slice` `<S>` with `**Integration Branch:** slice/issue-<S>-<slug>` and `**Part of:** #<F>` where `<F>` is a `size:feature` declaring its own `**Integration Branch:**`. All of `<S>`'s tasks are closed.
-2. Run `/ship <S>`. Promotion target resolves to `feature/issue-<F>-<slug>` (the feature's branch). Promotion PR opens with `--base feature/issue-<F>-<slug>`. P1–P7 close the slice; P8 silent-skips (features carry no progress-comment marker, so there's nothing to tick).
+2. Run `/finish <S>`. Promotion target resolves to `feature/issue-<F>-<slug>` (the feature's branch). Promotion PR opens with `--base feature/issue-<F>-<slug>`. P1–P7 close the slice; P8 silent-skips (features carry no progress-comment marker, so there's nothing to tick).
 3. **Inspect the tracker:** the slice issue is `CLOSED`. The feature panel reflects the closed sub-issue. The feature itself is **not** closed.
 4. **Outcome line** names the slice and the feature in plain English: "Slice #<S> integrated onto the <feature-title> branch (intermediate; not user-visible yet)."
 
 ### Feature tier: user-visible production ship
 
 1. Pre-conditions: a `size:feature` `<F>` with `**Integration Branch:** feature/issue-<F>-<slug>`. All slices closed. `**Part of:** #<I>` references a `size:initiative`. The initiative has a `<!-- progress-comment:initiative -->` comment with a `- [ ] #<F> — <title>` row.
-2. Run `/ship <F>`. Promotion target resolves to `main`. PR opens with `--base main`. P1–P7 close the feature; P8 ticks the initiative's row.
+2. Run `/finish <F>`. Promotion target resolves to `main`. PR opens with `--base main`. P1–P7 close the feature; P8 ticks the initiative's row.
 3. **Inspect the initiative's sticky comment:** the matching row is now `- [x] #<F> — <title>` (only the leading `[ ]` flipped; the title is preserved). Other rows are unchanged.
 4. **Outcome line** carries the moment-of-truth signal: "Feature #<F> shipped to production." Next-step block notes the initiative remains open (manual closure).
 
 ### Initiative tier: refusal
 
-1. Run `/ship <I>` on a `size:initiative`.
+1. Run `/finish <I>` on a `size:initiative`.
 2. The skill refuses with the manual-closure explanation and links to `docs/agents/lifecycle-initiative.md`. No tracker writes, no git operations.
 
 ### Missing size label: triage nudge
 
-1. Run `/ship <N>` on an issue with no `size:*` label.
+1. Run `/finish <N>` on an issue with no `size:*` label.
 2. The skill refuses and recommends `/triage <N>` to size the spec before shipping.
 
 If any step surfaces drift, fix the skill in a follow-up rather than the issue; the skill is the source of truth.

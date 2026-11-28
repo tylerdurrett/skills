@@ -322,7 +322,7 @@ Each draft uses the per-tier body template `/decompose` writes (feature template
 **Surfaced by:** /audit run on <tier> #<P>
 ```
 
-`<P>` is the audited spec's number. The `**Part of:**` line is the canonical greppable parent reference (read by `/decompose`, `/ship`, this skill's re-run dedupe). The `**Surfaced by:** /audit run on <tier> #<P>` marker is the audit-origin anchor — the dedupe key against existing native sub-issues of `<P>` on re-runs (see Step 10b).
+`<P>` is the audited spec's number. The `**Part of:**` line is the canonical greppable parent reference (read by `/decompose`, `/finish`, this skill's re-run dedupe). The `**Surfaced by:** /audit run on <tier> #<P>` marker is the audit-origin anchor — the dedupe key against existing native sub-issues of `<P>` on re-runs (see Step 10b).
 
 The new children will be created with `size:<child-tier>` + `needs-triage` so they enter the standard triage flow.
 
