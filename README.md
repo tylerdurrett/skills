@@ -76,6 +76,7 @@ A four-tier flow — initiative → feature → slice → task — that publishe
 | [tdd](skills/tdd/) | Red-green-refactor with integration-style tests. |
 | [diagnose](skills/diagnose/) | Disciplined diagnosis loop for hard bugs and perf regressions. |
 | [code-simplifier](skills/code-simplifier/) | Tighten recently-modified code without changing behaviour. |
+| [secure-packages](skills/secure-packages/) | Check npm dependencies, fix known vulnerabilities, and safely install or update local packages. |
 | [grill-me](skills/grill-me/) | Stress-test a plan or design via relentless interview. |
 | [zoom-out](skills/zoom-out/) | Reorient when you're lost in a section of code. |
 
