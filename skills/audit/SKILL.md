@@ -122,7 +122,6 @@ CODEX_OUT=$(mktemp -t "audit-codex-${RUN_ID}.XXXXXX")
 GH_TOKEN="$(gh auth token)" codex exec \
   --sandbox workspace-write \
   -c 'sandbox_workspace_write.network_access=true' \
-  --disable code_mode_host \
   --ephemeral \
   --skip-git-repo-check \
   -C "$(pwd)" \
@@ -135,7 +134,7 @@ Notes on the invocation:
 - `< /dev/null` on the primary launch, not just the Step 3a relaunch. `codex exec` reads stdin when it is not a TTY ("Reading additional input from stdin..."), and a harness-backgrounded Bash call hands it a pipe that never closes — the leg then blocks at startup forever while looking superficially alive. Observed 2026-08-07: a verify pass sat 10+ minutes at 0.07s CPU doing zero work for exactly this reason. The redirect makes stdin an immediate EOF, so the wedge cannot occur.
 
 - `--sandbox workspace-write -c 'sandbox_workspace_write.network_access=true'` because `/check` needs network access (`gh issue view`, `gh issue list`) — the previous `--sandbox read-only` blocked network and the Codex leg silently fell through with `error connecting to api.github.com`. `workspace-write` allows network and writes inside the workspace; the skill's read-only contract is what stops writes, not the sandbox.
-- `--disable code_mode_host` because `codex-cli 0.144.0` enables the `code_mode_host` feature by default, routing shell commands through `/opt/homebrew/bin/codex-code-mode-host` — a binary the Homebrew cask does not ship. Without the flag every `codex exec` silently no-ops: it exits 0 with no `## Findings` block, so the leg falls through with zero signal. Exit code is an unreliable success signal here (0 even on this failure); detection relies on the presence of a terminal `## Findings` block, which the parser in Step 4 already requires. Revisit this flag if a future cask ships the host binary.
+- No `--disable code_mode_host`. On `codex-cli 0.171.0` the `code_mode_host` feature is stable and on by default, and disabling it leaves Codex unable to run any command: the log shows `ERROR codex_core::tools::router: error=code-mode host is disabled`, the final message says commands couldn't be run, and there is no `## Findings` block (observed 2026-12-05). The flag was a workaround for `codex-cli 0.144.0`, whose Homebrew cask didn't ship the host binary; add it back only on a version that needs it. The exit code is not a success signal (the leg exits 0 on this failure, as it did on 0.144.0's), so detection relies on the presence of a terminal `## Findings` block, which the parser in Step 4 already requires. If the leg reports that it can't run commands, check `codex --version` and `codex features list | grep code_mode_host` before relaunching.
 - `GH_TOKEN="$(gh auth token)"` is prepended so `gh` authenticates **inside** the Codex sandbox. When the operator's token lives in the macOS keychain (the `gh auth login` default — `gh auth status` shows `(keyring)` and `~/.config/gh/hosts.yml` has no `oauth_token:` field), the sandbox can't reach the keychain and `gh` fails with `HTTP 401: Requires authentication`. Resolving the token in the unsandboxed parent shell and passing it as an env var sidesteps the keychain: `gh` prefers `GH_TOKEN`/`GITHUB_TOKEN` over the keyring, and env vars pass through the sandbox. The token is never written to disk — it lives only in the child process's environment for the life of the one-shot. If `gh auth token` itself fails in the parent shell, the operator isn't logged in at all; fall through to single-leg per the Codex-failure mode.
 - `--ephemeral` because this is a one-shot — no need to persist a Codex session.
 - `-o <file>` writes Agent B's final message (which carries the `## Findings` block) to a file the synthesiser can read deterministically. This is the analog of `claude -p --output-format json`'s `result` field — same idea, different CLI.
@@ -183,7 +182,6 @@ CODEX_LOG="${CODEX_OUT%.md}.log"
 nohup env GH_TOKEN="$(gh auth token)" codex exec \
   --sandbox workspace-write \
   -c 'sandbox_workspace_write.network_access=true' \
-  --disable code_mode_host \
   --ephemeral \
   --skip-git-repo-check \
   -C "$(pwd)" \
