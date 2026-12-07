@@ -105,7 +105,7 @@ The full skill set, organized by phase of the loop.
 
 | Skill            | What it does                                                                                                |
 | ---------------- | ----------------------------------------------------------------------------------------------------------- |
-| `/easy-auto`     | Orchestrates a `size:task` or `size:slice` end-to-end with sub-agents: plans (a slice is decomposed into a task DAG in-session, without separate task issues or PRs), reviews the plan, implements in parallel worktrees, reviews each block independently, then opens one PR for review. |
+| `/easy-auto`     | Orchestrates a task or slice, delegates where useful, and opens one PR after independent review and testing. |
 | `/auto-feature`  | Orchestrates a `size:feature` (or a named list of slices) by delegating each slice to `/easy-auto`. User-invoked only. |
 
 ### Ship (one tier-aware skill)
