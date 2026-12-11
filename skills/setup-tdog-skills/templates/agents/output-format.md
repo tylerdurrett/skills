@@ -66,7 +66,7 @@ These skills' entire output IS the report. They don't follow the three-block sha
 - **`/grill-with-docs`**: interview format, ends when control returns to the user. No canonical wrap-up line.
 - **`/check`**: terminal `## Findings` block is the structured artifact `/audit` parses. The conversational lead-up is the report; the Findings block is the contract.
 
-`/audit` follows the three-block template — its durable artifacts (synthesis comment, edited child bodies, new children, upstream propagation comments) belong in the links block, with the outcome line summarising the run and the next-step line pointing at the natural next move.
+`/audit` follows the three-block template — its durable artifacts (edited specs, new children, comments on sibling or parent specs) belong in the links block, with the outcome line summarising the run and the next-step line pointing at the natural next move.
 
 Every other skill in the workflow loop follows the three-block template.
 

@@ -99,7 +99,7 @@ The full skill set, organized by phase of the loop.
 | `/triage`    | Verifies the spec's size (may change it), declares the integration branch (`size:feature` / `size:slice`), seeds the sticky progress comment (`size:initiative`), assigns state (`needs-grilling` / `needs-info` / `ready-for-agent` / etc.), recommends the next move. The bookkeeping pass that turns a freshly-published spec into a fully-functional tracker artifact. |
 | `/decompose` | Tier-aware decomposition. Reads the spec's size and produces children one tier smaller. Initiative produces features; feature produces slices; slice produces tasks. |
 | `/check`     | Single-agent sanity check on a decomposition. Tier-aware: initiative input runs Outcome / Definition-of-done coverage; feature input runs user-story coverage; slice input runs AC coverage + codebase grounding + per-task sizing + sequencing; task input runs codebase grounding + AC sanity-check, with lightweight sibling-context checks when the task has a parent. Read-only, fast, conversational. |
-| `/audit`     | Multi-agent (Claude + Codex) version of `/check`. Synthesizes findings with provenance, gates on user approval, writes back additive body edits + a synthesis comment. Reach for it when the cost of a flawed decomposition is high. |
+| `/audit`     | Multi-agent (Claude + Codex) version of `/check`. Resolves what the two reviewers find by editing the spec and its children, and re-checks until the spec is ready. Asks only when a fix needs the maintainer's judgment. Reach for it when the cost of a flawed decomposition is high. |
 
 ### Execute (once per task or slice, or once per feature via `/auto-feature`)
 
@@ -153,7 +153,7 @@ The recursion is captured in [ADR-0001](../adr/0001-issues-branch-from-parent-in
 
 ## End-of-run output
 
-Every workflow skill that produces a durable artifact ends with the same three-block template (outcome, links, next step). Skills whose output IS the report (`/triage` in conversational mode, `/grill-with-docs`, `/check`, `/audit`) are explicit exceptions. Full detail in [output-format.md](output-format.md).
+Every workflow skill that produces a durable artifact ends with the same three-block template (outcome, links, next step). Skills whose output IS the report (`/triage` in conversational mode, `/grill-with-docs`, `/check`) are explicit exceptions. Full detail in [output-format.md](output-format.md).
 
 ## Where to start
 

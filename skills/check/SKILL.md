@@ -30,7 +30,7 @@ For label vocabulary see [docs/agents/triage-labels.md](../../../docs/agents/tri
 The user passes an issue reference: `#<N>`, a bare number, or a full `https://github.com/<owner>/<repo>/issues/<N>` URL. Resolve to a number, then fetch the spec:
 
 ```bash
-gh issue view <N> --comments --json number,title,body,labels,state
+gh issue view <N> --json number,title,body,labels,state,comments
 ```
 
 Read the body and every comment before doing anything else.

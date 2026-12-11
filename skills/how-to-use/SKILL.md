@@ -73,9 +73,10 @@ this hierarchy.
    produces features; feature produces slices; slice produces tasks.
    Tier-aware: one skill covers all three.
 5. **`/check`** is a fast single-agent sanity check on the decomposition
-   you just produced. **`/audit`** is the heavier multi-agent version
-   with write-back; reach for it when the cost of a flawed decomposition
-   is high. Both are optional but recommended.
+   you just produced. **`/audit`** has two reviewers check the spec, fixes
+   verified findings in the spec and its open children, and repeats until
+   ready. It asks you when a decision calls for your judgment. Use it
+   when a flawed decomposition would be costly.
 
 **Per task**, once a leaf is ready:
 
