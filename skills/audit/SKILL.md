@@ -15,7 +15,7 @@ For tracker mechanics see [docs/agents/issue-tracker.md](../../../docs/agents/is
 
 ## When to use
 
-- After `/decompose` publishes a spec's children, before kicking off `/easy-auto` against the first task.
+- After `/decompose` publishes a spec's children, before kicking off `/auto-slice` against the first task.
 - After the maintainer hand-edits a spec body or a child body in a way that might have shifted coverage or scope.
 - When `/check` flagged nothing but you still suspect the decomposition might be wrong (single-agent blind spot).
 
@@ -474,8 +474,8 @@ Pick the next-step skill from the lifecycle loop:
 - Findings remained and the maintainer needs to address them → `> Next step: resolve the findings above before continuing.` (no skill name).
 - Initiative / feature mode created new children → `> Next step: /triage #<first-new-child-N>. Audit added new children that need sizing and routing.`
 - Initiative / feature mode landed clean (or fully resolved) → `> Next step: /decompose <next-child-N>. Next iteration of the loop.`
-- Slice mode landed clean → `> Next step: /easy-auto #<first-open-task-N>. First open task on the audited slice.`
-- Task mode landed clean → `> Next step: /easy-auto #<N>. Audit found nothing tree-killing.`
+- Slice mode landed clean → `> Next step: /auto-slice #<first-open-task-N>. First open task on the audited slice.`
+- Task mode landed clean → `> Next step: /auto-slice #<N>. Audit found nothing tree-killing.`
 
 ## Failure modes
 
@@ -525,4 +525,4 @@ If the skill aborts mid-run, the file remains in `${TMPDIR:-/tmp}/` for forensic
 - It does not run automatically from `/decompose`. The integration is a printed nudge in `/decompose`'s end-of-run line — a visible recommendation to run this skill, never an auto-invocation. Auto-running would couple decomposition to Codex availability and add wall-clock cost to every `/decompose` run.
 - It does not auto-approve any finding, even nits. Every write is human-gated.
 - It does not re-run automatically when a body changes — every audit is a deliberate user invocation.
-- It does not drive `/easy-auto` or `/decompose` afterward. The user picks up the next step.
+- It does not drive `/auto-slice` or `/decompose` afterward. The user picks up the next step.

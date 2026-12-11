@@ -57,8 +57,8 @@ A four-tier flow — initiative → feature → slice → task — that publishe
 | [decompose](skills/decompose/) | Break a tier-bearing spec into native sub-issues one tier smaller. |
 | [check](skills/check/) | Fast read-only sanity check on a decomposition before execution burns a session on a flawed plan. |
 | [audit](skills/audit/) | Heavier multi-agent (Claude + Codex) version of `/check`, with writes back to the tracker on approval. |
-| [easy-auto](skills/easy-auto/) | Run a task or slice, delegate where useful, and open one PR after independent review and testing. |
-| [auto-feature](skills/auto-feature/) | Orchestrate a `size:feature` by delegating each slice to `/easy-auto`. |
+| [auto-slice](skills/auto-slice/) | Run a task or slice, delegate where useful, and open one PR after independent review and testing. |
+| [auto-feature](skills/auto-feature/) | Orchestrate a `size:feature` by delegating each slice to `/auto-slice`. |
 | [finish](skills/finish/) | Tier-aware close-out: squash-merge tasks, promote slices/features upward, refuse initiatives (those close manually). |
 
 ### Project docs

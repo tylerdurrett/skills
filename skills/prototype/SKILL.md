@@ -43,6 +43,6 @@ When another workflow coordinates the prototype, return this handoff to the call
 
 ## Return to the production workflow
 
-Carry the handoff into `/grill-with-docs` when domain or system decisions remain unresolved; otherwise carry it directly into `/to-spec`. The resulting spec must retain the immutable prototype reference and the must-preserve/not-authoritative distinction instead of compressing the prototype into prose. Continue through `/triage`, then the appropriate execution driver such as `/easy-auto` or `/auto-feature`.
+Carry the handoff into `/grill-with-docs` when domain or system decisions remain unresolved; otherwise carry it directly into `/to-spec`. The resulting spec must retain the immutable prototype reference and the must-preserve/not-authoritative distinction instead of compressing the prototype into prose. Continue through `/triage`, then the appropriate execution driver such as `/auto-slice` or `/auto-feature`.
 
 Production agents must inspect and, when useful, run the archived winner before planning. Treat it as behavioral and design evidence, not merge-ready code: reimplement the decision under normal production testing and review standards rather than cherry-picking the prototype. Record durable rationale according to [the repository's domain-documentation contract](../../../docs/agents/domain.md).

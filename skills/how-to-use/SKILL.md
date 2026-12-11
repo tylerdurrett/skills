@@ -1,6 +1,6 @@
 ---
 name: how-to-use
-description: Show the project's user manual: how the workflow flows, what skills are available, and where to start. Static reference; same content every invocation. Use when the user says "how do I use this", "show me the manual", "what skills are there", "how does this all work", "where do I start", or otherwise asks for an overview of the system.
+description: 'Show the project''s user manual: how the workflow flows, what skills are available, and where to start. Static reference; same content every invocation. Use when the user says "how do I use this", "show me the manual", "what skills are there", "how does this all work", "where do I start", or otherwise asks for an overview of the system.'
 ---
 
 # How to Use
@@ -79,7 +79,7 @@ this hierarchy.
 
 **Per task**, once a leaf is ready:
 
-6. **`/easy-auto`** implements the task end-to-end on a branch off its
+6. **`/auto-slice`** implements the task end-to-end on a branch off its
    parent's integration branch, then opens a PR for review. It can also
    take a whole slice in one run.
 7. **`/finish`** lands the PR, closes the task, prunes the local branch.

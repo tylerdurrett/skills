@@ -1,6 +1,6 @@
 ---
-name: easy-auto
-description: Run a GitHub slice or task through implementation, independent review, and one PR. Use when the user invokes /easy-auto.
+name: auto-slice
+description: Run a GitHub slice or task through implementation, independent review, and one PR. Use when the user invokes /auto-slice.
 disable-model-invocation: true
 ---
 

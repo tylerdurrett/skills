@@ -16,7 +16,7 @@ Every lifecycle issue on the tracker is a **spec** (the generic name for a captu
 | Initiative | A directed effort toward an outcome. Groups multiple features. Closes manually.               |
 | Feature    | A meaningful unit of user-facing value. Decomposes into slices. Has an integration branch.    |
 | Slice      | A vertical cut of a feature, demoable end-to-end. Always decomposes into multiple tasks.      |
-| Task       | One PR's worth of work. Ships via `/easy-auto` + `/finish`.                                     |
+| Task       | One PR's worth of work. Ships via `/auto-slice` + `/finish`.                                    |
 
 A slice can sit under a feature (typical) or be an orphan (ad-hoc multi-task work, not part of any feature). Same operational behavior either way.
 
@@ -34,7 +34,7 @@ Indicates what tier the spec lives at. Assigned at triage; absence means triage 
 
 A spec sized as `size:slice` always contains multiple tasks; a spec sized as `size:feature` always contains multiple slices; a spec sized as `size:initiative` always contains multiple features. If a candidate decomposition would yield exactly one child, the parent should have been sized one tier smaller. Right-sizing is iterative.
 
-`size:initiative` and `size:feature` skip `ready-for-agent` direct execution: they decompose, they don't ship as a single PR. `size:slice` decomposes but its decomposition can be agent-driven (`/decompose` produces task children). Only `size:task` passes through `ready-for-agent` to direct implementation (e.g. via `/easy-auto`).
+`size:initiative` and `size:feature` skip `ready-for-agent` direct execution: they decompose, they don't ship as a single PR. `size:slice` decomposes but its decomposition can be agent-driven (`/decompose` produces task children). Only `size:task` passes through `ready-for-agent` to direct implementation (e.g. via `/auto-slice`).
 
 ## State axis
 

@@ -60,7 +60,7 @@ The same five-step loop runs at every tier from initiative down to slice.
                                │
                     ┌──────────▼───────────┐
                     │ Final, per task:     │
-                    │  /easy-auto          │   opens the PR
+                    │  /auto-slice         │   opens the PR
                     │  /finish             │   merges it
                     └──────────┬───────────┘
                                │ (recurse upward)
@@ -105,8 +105,8 @@ The full skill set, organized by phase of the loop.
 
 | Skill            | What it does                                                                                                |
 | ---------------- | ----------------------------------------------------------------------------------------------------------- |
-| `/easy-auto`     | Orchestrates a task or slice, delegates where useful, and opens one PR after independent review and testing. |
-| `/auto-feature`  | Orchestrates a `size:feature` (or a named list of slices) by delegating each slice to `/easy-auto`. User-invoked only. |
+| `/auto-slice`    | Orchestrates a task or slice, delegates where useful, and opens one PR after independent review and testing. |
+| `/auto-feature`  | Orchestrates a `size:feature` (or a named list of slices) by delegating each slice to `/auto-slice`. User-invoked only. |
 
 ### Ship (one tier-aware skill)
 

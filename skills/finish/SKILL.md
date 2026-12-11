@@ -166,7 +166,7 @@ Defense-in-depth: T3 already guaranteed a clean entry, and `checkout` / `pull --
 
 Three-block template per [output-format.md](../../../docs/agents/output-format.md). Outcome line names the task in plain English. Next-step rules:
 
-- If the parent slice/feature has more open task children -> `> Next step: \`/easy-auto #<next>\`. <reason>.`
+- If the parent slice/feature has more open task children -> `> Next step: \`/auto-slice #<next>\`. <reason>.`
 - If the closing task was the parent's last open child -> `> Next step: \`/finish #<parent>\`. <reason>.`
 - If the task was orphan -> `Stop.`
 
@@ -217,7 +217,7 @@ Closed task #<N> defensively: <task title in plain English>.
 
 Next-step rules mirror T8:
 
-- If the parent slice/feature has other open task children -> `> Next step: \`/easy-auto #<next>\`. <reason>.`
+- If the parent slice/feature has other open task children -> `> Next step: \`/auto-slice #<next>\`. <reason>.`
 - If this task was the parent's last open child -> `> Next step: \`/finish #<parent>\`. <reason>.`
 - If the task was orphan -> `Stop.`
 
@@ -484,7 +484,7 @@ If `open_deferred` (from P1) is non-empty, add a **Deferred work carried forward
 
 ```
 > Deferred work carried forward (not blocking, but now in `<promotion-target>` un-addressed): #<N> <title> · ...
->   Run `/triage` on each to size and ready it, then `/easy-auto` before they rot.
+>   Run `/triage` on each to size and ready it, then `/auto-slice` before they rot.
 ```
 
 Next step:
@@ -518,7 +518,7 @@ See [the dag skill's recolor section](../dag/SKILL.md#refreshing-colors-only-the
 - It does not delete the remote integration branch at the slice/feature tier. That is a deliberate later action, possibly a future cleanup-sweep skill.
 - It does not merge child PRs onto the integration branch. That happens incrementally via `/finish` at the task tier.
 - It does not roll back a merged promotion. If something goes wrong post-merge, the rollback path is `git revert` on `<promotion-target>` plus the still-present remote integration branch.
-- It does not start the next task. That's `/easy-auto`.
+- It does not start the next task. That's `/auto-slice`.
 - It does not override merge style. Task tier is squash; slice/feature tier is merge commit. The shapes carry different audit-trail intent.
 - It does not auto-restore a dirty working tree. Strict-stop, ask, defer to the user.
 
@@ -528,10 +528,10 @@ Manual end-to-end checklist: what to run, what to inspect, what "correct" looks 
 
 ### Task tier: happy path
 
-1. Open a PR for a `size:task` issue (e.g. via `/easy-auto <N>`), get it to clean CI + clean review.
+1. Open a PR for a `size:task` issue (e.g. via `/auto-slice <N>`), get it to clean CI + clean review.
 2. Run `/finish <N>` (or `/finish <PR#>`). Steps T1–T7 should complete: PR squash-merged with `--delete-branch`, base branch fast-forwarded, task issue closed with the "Shipped via #<PR#>" comment, local feature branch force-deleted.
 3. **Inspect the tracker:** the task issue is `CLOSED`. The `ready-for-agent` and `in-progress` labels are stripped. The parent slice/feature panel reflects the closed sub-issue (via GitHub native rollup).
-4. **Inspect the next-step block:** if siblings remain, recommends `/easy-auto #<next>`; if the task was the last open child, recommends `/finish #<parent>`.
+4. **Inspect the next-step block:** if siblings remain, recommends `/auto-slice #<next>`; if the task was the last open child, recommends `/finish #<parent>`.
 
 ### Task tier: defensive close (no open PR)
 

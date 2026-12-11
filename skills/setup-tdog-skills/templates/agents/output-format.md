@@ -124,7 +124,7 @@ Shipped task #143 via PR #144. The export-pipeline slice now has 3 of 4 tasks la
 - on branch: slice/issue-83-export-pipeline
 - task issue closed: #143
 
-> Next step: `/easy-auto #145`. Last open task on the same slice.
+> Next step: `/auto-slice #145`. Last open task on the same slice.
 ```
 
 ### A `/finish` run at the feature tier
