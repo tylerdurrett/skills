@@ -54,8 +54,8 @@ A four-tier flow — initiative → feature → slice → task — that publishe
 | --- | --- |
 | [to-spec](skills/to-spec/) | Capture the current conversation as a sized spec (initiative / feature / slice / task) on the tracker. |
 | [triage](skills/triage/) | Verify size, lay down per-tier bookkeeping, apply the next state label. Also surfaces what's most actionable across the queue. |
-| [decompose](skills/decompose/) | Break a tier-bearing spec into native sub-issues one tier smaller. |
-| [check](skills/check/) | Fast read-only sanity check on a decomposition before execution burns a session on a flawed plan. |
+| [decompose](skills/decompose/) | Break a spec into native sub-issues one tier smaller. Prefer fewer, larger slices that each deliver a useful outcome. |
+| [check](skills/check/) | Two independent subagents review the same spec and the coordinator verifies and combines their findings in one read-only report. |
 | [audit](skills/audit/) | Claude and Codex check the spec. The audit fixes verified findings in the spec and its open children, then rechecks until ready. |
 | [auto-slice](skills/auto-slice/) | Run a task or slice, delegate where useful, and open one PR after independent review and testing. |
 | [auto-feature](skills/auto-feature/) | Orchestrate a `size:feature` by delegating each slice to `/auto-slice`. |

@@ -98,8 +98,8 @@ The full skill set, organized by phase of the loop.
 | ------------ | ------------------------------------------------------------------------------------------------------------- |
 | `/triage`    | Verifies the spec's size (may change it), declares the integration branch (`size:feature` / `size:slice`), seeds the sticky progress comment (`size:initiative`), assigns state (`needs-grilling` / `needs-info` / `ready-for-agent` / etc.), recommends the next move. The bookkeeping pass that turns a freshly-published spec into a fully-functional tracker artifact. |
 | `/decompose` | Tier-aware decomposition. Reads the spec's size and produces children one tier smaller. Initiative produces features; feature produces slices; slice produces tasks. |
-| `/check`     | Single-agent sanity check on a decomposition. Tier-aware: initiative input runs Outcome / Definition-of-done coverage; feature input runs user-story coverage; slice input runs AC coverage + codebase grounding + per-task sizing + sequencing; task input runs codebase grounding + AC sanity-check, with lightweight sibling-context checks when the task has a parent. Read-only, fast, conversational. |
-| `/audit`     | Multi-agent (Claude + Codex) version of `/check`. Resolves what the two reviewers find by editing the spec and its children, and re-checks until the spec is ready. Asks only when a fix needs the maintainer's judgment. Reach for it when the cost of a flawed decomposition is high. |
+| `/check`     | Two independent subagents review the same spec at every tier. They check coverage for initiatives and features, and examine acceptance criteria and code for slices and tasks. Slice reviews also check task size and order. The coordinator verifies and combines findings in one read-only report. |
+| `/audit`     | Claude and Codex apply the same review criteria. The coordinator resolves findings by editing the spec and its children, then repeats the review until the spec is ready. Asks only when a fix needs the maintainer's judgment. |
 
 ### Execute (once per task or slice, or once per feature via `/auto-feature`)
 

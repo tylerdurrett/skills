@@ -1,6 +1,6 @@
 ---
 name: check
-description: Single-agent read-only sanity check on any tier-bearing spec's decomposition. Tier-aware via the input's `size:*` label. Surfaces uncovered scope, out-of-scope drift, hallucinated APIs, oversized children, and sequencing reversals before any executing agent burns a session on a flawed plan. Use when the user wants a fast dry-run; reach for `/audit` when the cost of a wrong decomposition is high.
+description: Read-only review of a spec or its decomposition by two independent subagents. Checks coverage, scope, codebase assumptions, sizing and sequencing according to the spec's tier. Use /audit to resolve findings on the tracker.
 ---
 
 # Check
@@ -80,6 +80,14 @@ gh issue list --search "parent-issue:<owner>/<repo>#<N>" \
 ```
 
 Read every child's body. Closed children matter for the forward check (a target addressed by a shipped child is covered, not uncovered) and for sequencing (they're part of the dependency graph regardless). Closed children are out of scope for per-child sizing checks (they've shipped).
+
+## Independent review
+
+For every valid `/check` at every tier, launch **two fresh, independent subagents** in parallel. Give both the same spec, comments, related issues and applicable tier instructions. Each reviews the whole scope in a separate context without seeing your conclusions or the other reviewer's work.
+
+**Reviewer instructions.** When assigned as a reviewer by `/check` or `/audit`, apply the tier checks below directly. Stay read-only, do not delegate or invoke `/check` again, and return only your `## Findings` block to the coordinator.
+
+**Coordinator instructions.** Wait for both reviews. Replace a failed reviewer with a fresh one. If two reviews cannot be completed, report the check as incomplete without a `## Findings` block. Verify claims against the evidence, resolve disagreements and merge duplicates. Discuss the verified findings with the user and emit one final block in the format below.
 
 ## Initiative mode (`size:initiative`)
 

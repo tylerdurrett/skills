@@ -69,14 +69,14 @@ this hierarchy.
    integration branch for features and slices, seeds the sticky progress
    comment for initiatives, applies the next state label, clears
    `needs-triage`.
-4. **`/decompose`** produces children one tier smaller. Initiative
-   produces features; feature produces slices; slice produces tasks.
-   Tier-aware: one skill covers all three.
-5. **`/check`** is a fast single-agent sanity check on the decomposition
-   you just produced. **`/audit`** has two reviewers check the spec, fixes
-   verified findings in the spec and its open children, and repeats until
-   ready. It asks you when a decision calls for your judgment. Use it
-   when a flawed decomposition would be costly.
+4. **`/decompose`** breaks initiatives into features, features into
+   slices and slices into tasks. Prefer fewer, larger slices when related
+   work makes one useful end-to-end demo.
+5. **`/check`** sends the same spec to two independent subagents at every
+   tier. The coordinator verifies their findings and combines them in
+   one read-only report. **`/audit`** also fixes verified findings in the
+   spec and its open children, then repeats the review until ready.
+   It asks you when a decision calls for your judgment.
 
 **Per task**, once a leaf is ready:
 

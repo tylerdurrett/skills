@@ -1,11 +1,11 @@
 ---
 name: audit
-description: Cross-checks a tier-bearing spec's decomposition with two independent reviewers (a Claude sub-agent and a Codex subprocess, each running `/check`), then resolves what they find by editing the spec and its children on the tracker, re-checking until the spec is ready to build from. Asks the user only when a fix needs their judgment. Use when the user says "audit the spec", "cross-check this plan", "audit the feature/slice/initiative", or wants a deeper review than `/check` alone.
+description: Cross-checks a tier-bearing spec's decomposition with two independent reviewers (a Claude sub-agent and a Codex subprocess, each applying the `/check` criteria), then resolves what they find by editing the spec and its children on the tracker, re-checking until the spec is ready to build from. Asks the user only when a fix needs their judgment. Use when the user says "audit the spec", "cross-check this plan", "audit the feature/slice/initiative", or wants a deeper review than `/check` alone.
 ---
 
 # Audit
 
-Have two independent reviewers run `/check` on a spec, fix what they find, and repeat until the spec is ready for the next step in the loop. The user wants a spec they can build from, not a list of findings, so work through to the end and bring them only the decisions that are theirs to make.
+Have two independent reviewers apply the `/check` criteria to a spec, fix what they find, and repeat until the spec is ready for the next step in the loop. Bring the user only the decisions that are theirs to make.
 
 `/check` reads the spec's `size:*` label and picks the checks for that tier, so these steps are the same for an initiative, feature, slice or task. `/check` alone is the faster, read-only path. Reach for `/audit` when a flawed decomposition would be costly, typically right after `/decompose` publishes children.
 
@@ -25,9 +25,9 @@ Stop and say why if `/check` would refuse the spec (its [refusal paths](../check
 
 ## 2. Run both reviewers
 
-Each round, two reviewers run `/check #<N>` at the same time. Neither runs in your own context: you are the one editing the spec, so each round is reviewed by agents that did not write the fixes.
+Each round, dispatch two fresh reviewers in parallel using the [reviewer instructions](../check/SKILL.md#independent-review). You coordinate the pair and edit the spec. Each reviewer applies the tier checks directly without starting another pair.
 
-- **Claude**: a general-purpose sub-agent, told to run the `/check` skill against `#<N>` and return its terminal `## Findings` block verbatim as its whole final message.
+- **Claude**: a general-purpose sub-agent given the same reviewer prompt as Codex below.
 - **Codex**: a background shell command. Start it first so the two overlap.
 
 ```bash
@@ -38,7 +38,7 @@ GH_TOKEN="$(gh auth token)" codex exec \
   --ephemeral --skip-git-repo-check \
   -C "$(pwd)" \
   -o "$CODEX_OUT" \
-  '/check #<N>' < /dev/null
+  'You are one of two independent reviewers for /audit. Apply the reviewer instructions in .agents/skills/check/SKILL.md to #<N> directly. Do not delegate. Return only your ## Findings block.' < /dev/null
 ```
 
 Each part of that command prevents a failure:
