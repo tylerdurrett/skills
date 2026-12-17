@@ -27,6 +27,7 @@ This skill is stateful at the promotion tiers but presents as a single invocatio
 - **At the slice/feature tier: merge commit (`gh pr merge --merge`), safe local-branch delete (`-d`, never `-D`).** A merge commit on the promotion target preserves the per-child PR history. If `-d` refuses, that is signal: stop and ask.
 - **Do not delete the remote integration branch at the slice/feature tier.** Leaving it on origin preserves an emergency rollback path. A future cleanup sweep removes the remote branch after a grace period.
 - **Respect worktrees.** Check `git worktree list` before branch changes. Work only in the clean PR worktree or an isolated checkout. Leave unrelated worktrees, occupied branches and active previews untouched. Report skipped cleanup.
+- [Delegate all implementation edits](../auto-slice/SKILL.md#delegate-implementation), including authorized repairs for conflicts, failed checks and review findings. As lead, verify the complete revised diff against the issue before resuming merge checks.
 - A failed lookup is never evidence that a branch, child, prerequisite or PR is absent. Stop on ambiguity or failed required checks.
 
 ## Before any merge
@@ -94,8 +95,7 @@ gh pr view <PR#> --json number,state,isDraft,mergeable,baseRefName,baseRefOid,he
 Halt with a clear message if any of these fail:
 
 - `state` is not `OPEN` -> already merged or closed; ask the user.
-- `mergeable` is `CONFLICTING` -> tell the user to resolve and try again.
-- Any required check in `statusCheckRollup` is `FAILURE` -> name the failed check(s) and stop.
+- `mergeable` is `CONFLICTING` or a required check failed -> stop the merge and report the blocker. If repairs are authorized, delegate them and repeat T2 on the new revision.
 - `reviewDecision` is `CHANGES_REQUESTED` -> stop. Honor any required review.
 
 Parse the PR body for the closing reference (`Closes #<N>`, `Fixes #<N>`, `Resolves #<N>`). Capture `<N>`. If absent, surface and ask whether to proceed without the issue-close step.
@@ -361,7 +361,7 @@ Branch on the result:
 - **PR exists, `MERGED`** -> skip to P7 (final cleanup).
 - **PR exists, `CLOSED` and not merged** -> unusual. Stop and ask before proceeding.
 
-For an open **feature preview** PR, follow the [branch rules](../../../docs/agents/README.md#integration-branches) on every attempt, even after draft status ends. Reconcile the latest landed feature into the preview, verify every landed slice is represented and retain only intentional integration fixes. Run integration tests on changes. Use the reconciled preview as the PR head in P6 and P7.
+For an open **feature preview** PR, follow the [branch rules](../../../docs/agents/README.md#integration-branches) on every attempt, even after draft status ends. Reconcile the latest landed feature into the preview. [Delegate any conflict resolution or integration edits](../auto-slice/SKILL.md#delegate-implementation). Verify every landed slice is represented and retain only intentional integration fixes. Run integration tests on changes. Use the reconciled preview as the PR head in P6 and P7.
 
 ### P5. Open the promotion PR
 
