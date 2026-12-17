@@ -91,13 +91,20 @@ opens one PR per issue.
 
 **Review and land.**
 
-Both automation skills run **`/review-pr`** unless you opt out. You can
-also call it yourself. Fresh reviewers check correctness, code quality,
-security, cloud costs and tests. Expect a local URL when there's a web
-flow to try. The PRs stay open for you.
+Both automation skills run **`/review-pr`** unless you opt out. Fresh
+reviewers check correctness, quality, security, cloud costs and tests.
+You can also request a review yourself.
 
-Run **`/finish`** to land one PR at a time. It closes the issue and
-prunes the branch. Land slices in dependency order, then the feature.
+During **`/auto-feature`**, each requested slice gets its own PR review.
+As each passes review and checks, the feature lead runs **`/finish`**
+to merge it into the feature branch and close the slice issue. Merges
+follow dependency order without waiting for you to try the preview.
+You can ask to hold merges. Skipped reviews prevent automatic merges.
+
+For a whole feature, expect a separate **`/review-pr`** on the full
+feature PR against `main` and a local URL when there's a web flow to try.
+A named subset stops after the requested slices. The final feature PR
+and direct **`/auto-slice`** PRs wait for you to run **`/finish`**.
 Initiatives close manually when you decide the Definition of done is met.
 
 ## The labels
@@ -130,7 +137,7 @@ Code flows up the hierarchy the same way the spec hierarchy flows down:
                └── <type>/issue-<T>-<slug>  legacy child task, if any
 
 A PR targets the parent's integration branch or `main` for standalone
-work. A feature preview combines the slices for testing before they land.
+work. Preview the integrated feature before landing it on `main`.
 
 ## A few helpers
 

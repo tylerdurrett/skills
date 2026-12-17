@@ -1,6 +1,6 @@
 ---
 name: finish
-description: Tier-aware finish skill (formerly `/ship`, renamed because Claude Code took that name). Reads the input spec's `size:*` label and dispatches. `size:task` squash-merges the PR, closes the task, prunes the local feature branch; falls back to a defensive close when no matching open or merged PR exists. `size:slice` reuses or opens a promotion PR onto the feature integration branch (or `main` for orphans), prompts merge-now-or-review, closes the slice, deletes the local slice branch. `size:feature` reuses or opens the final promotion PR onto `main`, closes the feature, deletes the local feature branch, ticks the parent initiative's progress comment if any. `size:initiative` refuses (initiatives close manually). Use when the user says "ship task 42", "ship slice 43", "ship feature 44", "land PR 45", "close out slice 43", "promote feature 44", or "close task 42 defensively".
+description: Verify and land one task, slice or feature PR, close the issue and clean up safely. Use when asked to ship, land, merge, promote or defensively close a task, or when auto-feature sends a reviewed slice to its feature branch. Initiatives close manually.
 ---
 
 # Finish
@@ -11,7 +11,7 @@ A single tier-aware finish skill. The user says "ship the thing"; the skill read
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `size:task` (PR open)    | Squash-merge the PR, sync the local base branch, close the task, prune the local feature branch.                                                            |
 | `size:task` (no open or merged PR) | Offer a defensive close: strip active-state labels and close the task on the tracker, no git operations. Use when the work was absorbed elsewhere or dropped. |
-| `size:slice`      | Verify prerequisites, reuse or open the slice PR onto the feature integration branch (or `main` for orphan slice), prompt merge-now-or-review, close the slice, delete the local slice branch. |
+| `size:slice`      | Verify prerequisites, land on the feature branch or `main` for standalone work, close the slice and prune locally when safe. Only [auto-feature slices](#automatic-slice-merges) can land automatically. |
 | `size:feature`    | Verify in-scope children landed, reuse or open promotion PR onto `main`, prompt merge-now-or-review, close the feature, delete the local feature branch, tick the parent initiative's `<!-- progress-comment:initiative -->` row if any. |
 | `size:initiative` | Refuse. Initiatives close manually; see [docs/agents/lifecycle-initiative.md](../../../docs/agents/lifecycle-initiative.md).                                       |
 
@@ -30,12 +30,22 @@ This skill is stateful at the promotion tiers but presents as a single invocatio
 - [Delegate all implementation edits](../auto-slice/SKILL.md#delegate-implementation), including authorized repairs for conflicts, failed checks and review findings. As lead, verify the complete revised diff against the issue before resuming merge checks.
 - A failed lookup is never evidence that a branch, child, prerequisite or PR is absent. Stop on ambiguity or failed required checks.
 
+## Automatic slice merges
+
+Only the [auto-feature lead](../auto-feature/SKILL.md#land-each-slice) during an authorized implementation run can invoke this path, once per requested slice PR. Verify all of the following before merging.
+
+- The open `size:slice` belongs to the selected scope. Its native parent and `**Part of:**` agree on the active `size:feature`.
+- The existing same-repository PR targets that feature's declared `feature/issue-<F>-<slug>` branch from the declared slice branch. Never target `main`, the default branch, a preview or another feature automatically.
+- The user has not held the merge. A complete, clean [review-pr](../review-pr/SKILL.md) and passing final checks cover this PR's exact current base and head. A skipped review never qualifies.
+
+This replaces only the per-slice confirmation in P6. Apply the usual promotion checks. Wait for pending CI and recheck. On failed or uncertain conditions, keep the PR open, report the blocker to the lead and retry after resolution. Never fall back to a different target.
+
 ## Before any merge
 
 1. Verify the PR's repository, head and base against the [branch rules](../../../docs/agents/README.md#integration-branches). Check native dependencies and `Blocked by #<N>`. Require prerequisites to have landed on the target.
    For slices, follow [auto-feature](../auto-feature/SKILL.md#prepare) for unmarked dependencies and legacy sub-issue order. Check each prerequisite commit against the fetched target with `git merge-base --is-ancestor`. Inspect `<base-sha>..<head-sha>` for stacked sibling commits. Stop if any would land implicitly.
 2. Run [review-pr](../review-pr/SKILL.md) unless explicitly skipped or already clean for the current base and head SHAs. Require its [final checks](../review-pr/SKILL.md#final-checks) on the proposed merge even on opt-out. Resolve substantive findings before seeking approval. Mark workflow drafts ready only after these checks and any preview reconciliation pass. Ask before changing a manually drafted PR.
-3. Get explicit confirmation for this revision. Immediately recheck both SHAs, mergeability, CI, review status and branch protection. For previews also verify the feature tip still matches the commit reconciled in P4. Stop for conflicts, pending or failed checks and unresolved reviews. On change, repeat reconciliation as needed, reverify and reconfirm. Never bypass protections or enable auto-merge.
+3. Get explicit confirmation for this revision unless the [automatic slice rules](#automatic-slice-merges) apply. Immediately recheck the target, both SHAs, mergeability, CI, review status and branch protection. For previews also verify the feature tip still matches the commit reconciled in P4. Stop for conflicts, pending or failed checks and unresolved reviews. If either SHA moved, repeat reconciliation as needed, review and final checks, then reassess authorization. Never bypass protections or enable GitHub auto-merge.
 4. Verify `gh pr view <PR#> --json state,mergeCommit` reports `MERGED` before closing issues or cleaning up.
 
 ## Step 1: Identify the spec and dispatch
@@ -271,7 +281,7 @@ If `open_blocking` is non-empty, stop and tell the user:
 > Parent #<N> still has open sub-issues. Resolve blocking work in dependency order and finish each PR separately.
 > <list>
 
-Do not force-close children. The user re-engages explicitly per child.
+Do not force-close children. Finish each child separately.
 
 `open_deferred` does **not** block promotion — deferred work is, by definition, for later. But carry it forward: surface it loudly in the P9 report so it's acknowledged at the gate instead of silently promoted past (this is the anti-burial guarantee — a slice never ships while quietly orphaning the cleanup it spawned). Keep the list for P9.
 
@@ -404,9 +414,9 @@ When `<promotion-target>` is not `main`, add a one-line note in the body such as
 
 Surface the new PR URL.
 
-### P6. Prompt merge-now-or-review-first
+### P6. Confirm or use automatic slice authorization
 
-Apply [Before any merge](#before-any-merge). Show the PR head, target, issue and review outcome. The choice below confirms the reviewed revision.
+Apply [Before any merge](#before-any-merge). Show the PR head, target, issue and review outcome. Under auto-feature, proceed directly to **Merge now** for an [eligible slice](#automatic-slice-merges). Return blockers to the lead if ineligible. For direct finish requests, obtain the user's choice for the reviewed revision.
 
 > Promotion PR is open at `<url>`.
 >
@@ -414,22 +424,22 @@ Apply [Before any merge](#before-any-merge). Show the PR head, target, issue and
 >   1. **Merge now**. I will run `gh pr merge --merge` and wait for it to land, then continue to final cleanup.
 >   2. **Review first**. I will leave the PR open. Resume with the same command after your review or manual merge.
 
-Wait for the user's choice.
-
-- **Merge now:** `gh pr merge <pr-number> --merge --match-head-commit <head-sha>`. Wait for completion. If the merge fails (CI red, conflicts, branch protection), surface the error and stop; the user resolves and re-runs.
+- **Merge now:** `gh pr merge <pr-number> --merge --match-head-commit <head-sha>`. Wait for completion. If the merge fails, surface the error and recheck PR state before any retry. Delegate authorized repairs and repeat verification.
 - **Review first** — stop with the PR URL and the exact command to resume, using the current host’s syntax.
 
 After a successful merge-now, continue to P7 in the same invocation.
 
 ### P7. Final cleanup
 
-Verify the PR state is `MERGED` before cleanup. Fetch the target and confirm it includes the PR's merge commit.
+Verify the PR state is `MERGED` with the expected head and target before cleanup. Fetch the target and confirm it includes the PR's merge commit.
 
 ```bash
 git fetch origin <promotion-target>
 git log "origin/${promotion_target}" --oneline -5
 git merge-base --is-ancestor <merge-commit> "origin/${promotion_target}"
 ```
+
+For an automatic slice merge, including on resume, compare the merge commit's parents (`git show -s --format=%P <merge-commit>`) with the base and head SHAs recorded by review-pr. `--match-head-commit` pins only the head. If the base raced or evidence is missing, report it and block dependents. Use fresh independent reviewers and the [review-pr checks](../review-pr/SKILL.md#final-checks) on the actual landed diff and tree before proceeding. Never re-merge or rewrite history.
 
 Then:
 
@@ -444,7 +454,9 @@ Then:
      gh issue edit <N> --remove-label "ready-for-agent" --remove-label "in-progress"
      gh issue close <N> --comment "Promoted to <promotion-target> via PR #<pr-number>."
      ```
-   - If GitHub already closed it on merge, strip any remaining active labels without a second close comment.
+   - If already closed, strip any remaining active labels without a second close comment.
+
+   In either case, verify the issue is closed and both labels are gone. Retry incomplete tracker updates without repeating the merge.
 
 2. **Switch off the integration branch and delete it locally:**
 
@@ -460,7 +472,7 @@ Then:
 
 3. **Do not delete the remote integration branch.** It stays on origin until a future grace-period sweep.
 
-4. **Refresh the parent's DAG (best-effort)** — see [Refresh the parent's Sub-issue DAG](#refresh-the-parents-sub-issue-dag-best-effort). The parent is this spec's `**Part of:** #<P>` line — the same `gp_num` P8 derives below. For a slice that's the feature; for a feature that's the initiative. If orphan (no `**Part of:**`), skip.
+4. **Refresh the parent's DAG (best-effort)** — see [Refresh the parent's Sub-issue DAG](#refresh-the-parents-sub-issue-dag-best-effort). The parent is this spec's `**Part of:** #<P>` line. Skip for orphans or a parent outside a named subset.
 
 ### P8. Tick the parent's progress comment (best-effort, feature tier)
 
@@ -511,6 +523,8 @@ Keep parent tracking independent of local branch cleanup so a retained worktree 
 
 ### P9. End-of-run output (slice / feature tier)
 
+Under auto-feature, return the PR, merge commit, target, issue status and remaining blockers to the feature lead for one handoff.
+
 Use [output-format.md](../../../docs/agents/output-format.md) to report where the code landed.
 
 - Slice -> "Slice #<N> integrated into the <feature-title> feature." For a standalone slice, name `main`.
@@ -553,7 +567,7 @@ See [the dag skill's recolor section](../dag/SKILL.md#refreshing-colors-only-the
 
 - It does not close initiatives. Initiatives close manually; see [docs/agents/lifecycle-initiative.md](../../../docs/agents/lifecycle-initiative.md).
 - It does not delete the remote integration branch at the slice/feature tier. That is a deliberate later action, possibly a future cleanup-sweep skill.
-- It never merges child PRs as part of finishing a parent. Each merge needs a separate request.
+- Finishing a parent never merges its children. Auto-feature invokes finish separately for each eligible slice.
 - It does not roll back a merged promotion. If something goes wrong post-merge, the rollback path is `git revert` on `<promotion-target>` plus the still-present remote integration branch.
 - It does not start the next task. That's `/auto-slice`.
 - It does not override merge style. Task tier is squash; slice/feature tier is merge commit. The shapes carry different audit-trail intent.
@@ -586,6 +600,12 @@ Manual end-to-end checklist: what to run, what to inspect, what "correct" looks 
 4. **Outcome line** names the slice and feature in plain English and makes clear that integration is intermediate.
 
 Repeat with a missing `Part of` line but a native parent, then with an unlanded sibling in the stack. Both must stop before merge.
+
+### Automatic landing during auto-feature
+
+1. Run two independent slices and a third that depends on the first. Verify separate review-pr results. The first passing slice lands without a prompt. Its issue closes and the dependent starts from the updated feature branch.
+2. If the second slice was reviewed against the old base, require fresh review and checks before landing. Hold a skipped review, failed check, mismatched target or out-of-scope slice. Resume after a merge but before issue closure and verify cleanup runs once.
+3. Require a fresh review-pr on the whole feature against `main` after the slices land. Keep that PR open. A named subset must never promote the feature. A direct auto-slice run leaves its PR open.
 
 ### Feature tier: merge to main
 

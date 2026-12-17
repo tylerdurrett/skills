@@ -1,12 +1,12 @@
 ---
 name: auto-feature
-description: Orchestrates a feature or a named subset of its slices through reviewed PRs. Use when the user explicitly invokes auto-feature.
+description: Orchestrates a feature or named subset, merges reviewed slices into the feature branch as they pass and reviews the combined feature PR. Use when the user explicitly invokes auto-feature.
 disable-model-invocation: true
 ---
 
 ## Start
 
-Read the issue and labels. Route a single slice or task directly to [auto-slice](../auto-slice/SKILL.md). For initiatives recommend [decompose](../decompose/SKILL.md) and stop.
+Read the issue and labels. Route a lone slice or task directly to [auto-slice](../auto-slice/SKILL.md) and leave its PR open. For initiatives recommend [decompose](../decompose/SKILL.md) and stop.
 
 For a feature or list in an existing conversation, **stop before making changes**. Recommend a [fresh session](../../../docs/agents/output-format.md) with the exact command. Continue here only on explicit override.
 
@@ -24,17 +24,28 @@ Refresh the DAG after plan changes. Require a verified plan and settled prototyp
 
 ## Orchestrate
 
-Before branching from the remote base, check the feature and resolve any [pending glossary publication](../grill-with-docs/SKILL.md#commit-the-glossary) affecting this work. Give each requested open slice its own worktree and a fresh subagent to lead it. Pass the [auto-slice instructions](../auto-slice/SKILL.md), constraints and any review opt-out.
+Resolve any [pending glossary publication](../grill-with-docs/SKILL.md#commit-the-glossary) before branching. Verify the feature's [integration branch](../../../docs/agents/README.md#integration-branches). On startup and resume, match requested slices to existing PRs across all states. For a merged PR, verify it landed and resume any unfinished [cleanup](../finish/SKILL.md#p7-final-cleanup) before scheduling work. Never infer delivery from a closed issue alone.
+
+Give each remaining slice its own worktree and a fresh subagent to lead it. Pass the [auto-slice instructions](../auto-slice/SKILL.md), constraints and any explicit opt-outs. Leave the user's checkout undisturbed.
 
 You and every slice lead must [delegate all implementation](../auto-slice/SKILL.md#delegate-implementation), including tests, docs, integration changes and fixes. Require independent review of each slice unless explicitly skipped. If slice leads cannot spawn subagents, arrange their implementers and reviewers yourself.
 
-Parallelize independent slices as capacity allows. Let agents coordinate overlaps directly or relay decisions between them. Start dependent work from verified prerequisite heads. Stop for failed tests or unresolved reviews.
+Parallelize independent work as capacity allows. Coordinate overlaps. Start dependent slices from the freshly fetched feature branch after verifying their prerequisites landed. Only for an explicit merge hold, allow preview work from verified in-scope prerequisite heads. Block affected work on failed checks or unresolved reviews.
+
+## Land each slice
+
+As feature lead, process each requested slice PR as soon as it passes, one merge at a time in dependency order. Do not wait for other independent slices, the combined preview or a user prompt. Honor requests to hold merges.
+
+1. Require a clean [review-pr](../review-pr/SKILL.md) on **each slice PR** and passing [final checks](../review-pr/SKILL.md#final-checks) against the current feature base. An incomplete or skipped review cannot authorize an automatic merge.
+2. Run [finish for that slice PR](../finish/SKILL.md#automatic-slice-merges) into this feature branch only. If the head or base changes, including after another slice lands, repeat review-pr and checks on the new pair before merging. Delegate repairs.
+3. Verify the merge on the feature branch and closure of the slice issue. Record the PR and merge commit. Refresh the base before the next merge. Report blockers and continue independent work.
 
 ## Hand off the integrated result
 
-Wait for all requested slices. Keep individual PRs available for review and leave the user's checkout alone during parallel work. Integrate and test the [combined result](../../../docs/agents/README.md#integration-branches). Review the full diff and evidence yourself against every requested acceptance criterion and the feature goal, including after fixes.
+Verify the [combined result](../../../docs/agents/README.md#integration-branches). Review the full diff and evidence yourself against every requested acceptance criterion and the feature goal, including after fixes.
 
-- **Whole feature** — open or update the draft PR to `main` with `Closes #<F>`. Run [review-pr](../review-pr/SKILL.md) across the complete feature unless explicitly skipped. Always run [final checks](../review-pr/SKILL.md#final-checks). Leave the user on the feature PR branch in its worktree. The PR stays draft until finish reconciles it after the slices land.
-- **Named subset** — provide a combined local preview and only the requested slice PRs.
+- **Whole feature** — once all required slices land, open or update one draft PR from the feature branch to `main` with `Closes #<F>`. Reconcile an existing preview draft instead of opening a duplicate. For an explicit merge hold, use a [preview branch](../../../docs/agents/README.md#integration-branches) for that draft.
+- **Every whole-feature draft** — as feature lead, run a **separate [review-pr](../review-pr/SKILL.md) on the complete feature PR** with fresh reviewers, even after every slice passed. Only an explicit feature review opt-out skips this review. Always run [final checks](../review-pr/SKILL.md#final-checks) against current `main`. Leave the PR open for the user in its worktree and recommend `finish` only when ready.
+- **Named subset** — preview the requested result locally. Do not open or promote a feature PR.
 
-Leave one running [local preview URL](../../../docs/agents/output-format.md#local-preview) for the integrated result. Summarize what each slice delivered, PRs, checks and blockers. Recommend finish in dependency order when ready. Never merge PRs.
+Keep blocked or held work visibly incomplete. Leave one running [local preview URL](../../../docs/agents/output-format.md#local-preview). Report each PR, review and checks, landed commits, outstanding issues and blockers. Never merge the feature to `main` or deploy.

@@ -59,9 +59,9 @@ Initiatives group features. Features break down into slices. Each slice delivers
 | [decompose](skills/decompose/) | Create features or slices, triage each child and check the breakdown. Prefer fewer, larger slices that each deliver a useful outcome. |
 | [check](skills/check/) | Review a spec or breakdown with at least two fresh independent reviewers per round. Verify findings, repair open specs and recheck. Ask for read-only mode for findings alone. |
 | [auto-slice](skills/auto-slice/) | Delegate all implementation and fixes for a task or slice. Verify the full change against the issue, open one PR and leave a local preview where possible. |
-| [auto-feature](skills/auto-feature/) | Coordinate a whole feature or selected slices through `auto-slice`. Verify and preview the combined result. |
-| [review-pr](skills/review-pr/) | Independently review a PR, delegate fixes and verify the final revision. Both automation skills run it unless you opt out of review. |
-| [finish](skills/finish/) | On request, verify and land one PR in dependency order. Deployment is separate. Initiatives close manually. |
+| [auto-feature](skills/auto-feature/) | Merge each requested slice into the feature branch as it passes review and checks. For a full run, separately review and preview the integrated feature PR. Leave it open for the user. |
+| [review-pr](skills/review-pr/) | Independently review one PR, delegate fixes and verify the final revision. A skipped review prevents automatic merging. |
+| [finish](skills/finish/) | Verify and land one PR on request or for a passing slice in auto-feature. Promotion to `main` needs user approval. Deployment is separate. Initiatives close manually. |
 
 ### Project docs
 

@@ -17,7 +17,9 @@ Follow the [independent review loop](../../../docs/agents/review.md). Split thes
 
 For read-only requests or unavailable write access, return findings without changing the branch or PR. Otherwise [delegate every fix](../auto-slice/SKILL.md#delegate-implementation) to an implementation subagent on the PR branch, even for a standalone review. Never merge.
 
-Under auto-feature, route slice defects to implementers on the owning slice PR. Keep only integration fixes on the preview. Report blockers outside the requested scope.
+Under auto-feature, review only the assigned PR. A slice review targets the feature branch. For a full run the feature lead invokes this skill separately on the complete feature PR against `main`, using fresh reviewers. Slice reviews cannot satisfy the feature review.
+
+During slice review, delegate fixes on that slice PR. During feature review, route defects to the owning open slice PR if any. For already merged slices or integration defects, delegate fixes on the feature PR head. Keep merged PRs closed and report blockers outside the requested scope.
 
 Verify and push the fixes, refresh any affected dependents and preview, then retest and repeat independent review on each changed diff.
 
@@ -25,4 +27,4 @@ Verify and push the fixes, refresh any affected dependents and preview, then ret
 
 Run available typecheck and unit tests on the final PR commit and proposed merge of the current base and head. Reuse passing results for identical trees. For slices and features, the lead runs the full browser suite once on the combined result, last after fixes, when available. Follow project policy for failures. Report failed or unavailable checks.
 
-Recheck if the base or head changed. Record both SHAs, review status, verification and remaining risks in the PR description, preserving existing content. Mark explicit opt-outs as skipped. Return results to the caller or [recommend the next step](../../../docs/agents/output-format.md).
+If either SHA changes, repeat independent review and final checks for the new pair. Record both SHAs, review status, verification and remaining risks in the PR description, preserving existing content. Mark explicit opt-outs as skipped. Return results to the caller or [recommend the next step](../../../docs/agents/output-format.md).

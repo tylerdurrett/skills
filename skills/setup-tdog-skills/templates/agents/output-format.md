@@ -84,7 +84,8 @@ Use current state, including comments, dependencies and open PRs. If asked “wh
 | Verified feature with ready slices | `auto-feature` in a fresh session |
 | Ready slice | `auto-slice` in a fresh session |
 | Ready task | `auto-slice` in this session with one implementation agent |
-| Open PR | Resolve substantive findings first. When ready, suggest `finish` on the next eligible PR in dependency order. |
+| Slice PR in an active auto-feature run | The feature lead runs finish automatically after [review and checks](../../.agents/skills/auto-feature/SKILL.md#land-each-slice). Report the merge and issue closure or the blocker. |
+| Other open PR | Resolve substantive findings first. When ready, suggest `finish` on the next eligible PR in dependency order. |
 | Landed work | Name the next unblocked item or parent ready to finish. Omit a recommendation if done. |
 
 ## Sessions
@@ -147,7 +148,7 @@ Decomposed and verified feature #82 as four slices (#83–#86).
 > Start a fresh session with `@auto-feature 82` to implement the four verified slices.
 ```
 
-### A `/finish` run at the slice tier
+### A direct `/finish` run at the slice tier
 
 ```
 Integrated the third of four export slices via PR #144.

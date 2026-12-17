@@ -14,7 +14,7 @@ You have an idea. The system's job is to carry that idea, with as little frictio
 4. **Decomposition.** Break initiatives into features and features into slices when requested.
 5. **Verification.** Check and repair each standalone slice during triage and each breakdown after decomposition.
 6. **Execution.** Delegate implementation for every task or slice, test, open a PR and review it.
-7. **Promotion.** Land PRs on request in dependency order. Deployment is a separate decision.
+7. **Promotion.** Auto-feature merges passing slices into the feature branch as it goes. Landing on `main` and deployment each require a separate request.
 
 ## The hierarchy
 
@@ -42,7 +42,8 @@ Idea or GitHub note → interview → optional prototype → to-spec with triage
     feature    → decompose + check → slices → auto-feature
     standalone slice → check during triage → auto-slice
     task       → auto-slice in this session
-PR → review-pr → test locally → finish on request
+auto-feature → review-pr per slice → finish each passing slice automatically
+feature PR or direct auto-slice PR → review-pr → test locally → finish on request
 ```
 
 When someone asks to talk through a note or be interviewed until aligned, use [grill-with-docs](../../.agents/skills/grill-with-docs/SKILL.md) automatically. Ask one question at a time. Save each confirmed answer on the issue or in a local draft before asking the next. Recommend a prototype for all but the simplest UI changes and whenever it could settle a design decision. Once the user confirms the plan, run [to-spec](../../.agents/skills/to-spec/SKILL.md) automatically. A fresh agent should be able to proceed from the issue and linked evidence alone.
@@ -78,7 +79,7 @@ The full skill set, organized by phase of the loop. If you installed a subset, c
 | Skill            | What it does                                                                                                |
 | ---------------- | ----------------------------------------------------------------------------------------------------------- |
 | `/auto-slice`    | Delegates implementation of a slice or task and delivers one tested PR. Strongly recommend a fresh session for a slice. A task can stay here with one implementation agent. |
-| `/auto-feature`  | Delegates slices to auto-slice for a whole feature or named subset. Requires a fresh session or explicit override for feature work. Offers to decompose and verify first, with or without implementation. Routes a single slice or task to auto-slice. |
+| `/auto-feature`  | Delegates slices for a whole feature or named subset, [lands each passing slice](../../.agents/skills/auto-feature/SKILL.md#land-each-slice) and reviews the full feature PR separately. Requires a fresh session or explicit override for feature work. Routes a lone slice or task to auto-slice. |
 | `/review-pr`     | Independent reviewers check quality, correctness, security, cost and tests. Runs by default on task, slice and integrated feature PRs unless skipped. Also works on request. |
 
 Both drivers are user-invoked. Leave a verified [local preview URL](output-format.md#local-preview) after each run where possible. Pause for unresolved product or prototype decisions.
@@ -87,7 +88,7 @@ Both drivers are user-invoked. Leave a verified [local preview URL](output-forma
 
 | Skill   | What it does                                                                                                                                                |
 | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/finish` | On request, lands one PR. For tasks, squash-merge, close and prune, or confirm a defensive tracker-only closure if there's no open PR. Promote slices to the parent feature or `main`. Promote features to `main` and tick the parent initiative's progress comment if any. |
+| `/finish` | Lands one PR per invocation. Auto-feature invokes it for eligible slices. Direct requests can land a task, slice or feature. Verify closure and update parent progress where applicable. |
 
 State the landing destination in the outcome line. Initiatives close manually because the maintainer decides when the initiative's `Definition of done` is met.
 
@@ -125,11 +126,11 @@ Install dependencies independently in each worktree. Serialize browser suites or
 
 Task branch types are `feat`, `fix`, `refactor` and `chore`.
 
-For dependent slices, include verified prerequisite commits only within the requested scope. Outside prerequisites must already have landed on the base. For a subset, combine only the requested work locally.
+During auto-feature, the feature lead uses [finish](../../.agents/skills/finish/SKILL.md#automatic-slice-merges) to merge each requested slice into its verified feature branch as soon as review-pr and checks pass. Serialize merges and refresh the feature base. A changed base or head requires fresh review and checks. Skipped reviews block automatic merges. Start dependents from the updated feature branch. Outside prerequisites must already have landed.
 
-For a full feature preview before the slice PRs land, use a separate `preview/issue-<F>-<slug>` branch from the feature branch. Combine verified slice heads in dependency order, leaving all PRs open. Test and review one draft PR from preview to `main`. Record the feature base and included slice commits in the PR.
+For a named subset, preview the requested result locally and stop before a feature PR. For a whole feature, use one draft PR from the landed feature branch to `main`. Run a separate review-pr on the integrated diff with fresh reviewers and repeat final checks. Leave promotion to the user.
 
-Land slices on the feature branch in dependency order. Once they land, sync that branch into the existing draft. Compare its tree with the landed feature, remove superseded changes and keep only intentional integration fixes. Retest and review the reconciled PR before promotion. Without a preview, use the feature branch directly.
+If the user explicitly holds slice merges, allow dependent work from verified in-scope prerequisite heads. For a full preview, combine those heads in dependency order on `preview/issue-<F>-<slug>` from the feature branch. Record the base and included commits in the draft PR and run the same feature review. Reuse an existing preview PR. Once the slices land, sync the feature branch into the draft, compare trees and retain only intentional integration fixes. Retest and review the reconciled PR before promotion.
 
 ## End-of-run output
 
@@ -147,7 +148,7 @@ Every workflow skill that produces a durable artifact ends with the same three-b
 
 1. **Save decisions while they're fresh.** Capture incrementally so a long session or compaction doesn't erase the reasoning. Confirm alignment before publishing the finished spec.
 2. **Plan only as far as needed.** Check each breakdown or standalone slice automatically. Keep the steps inside a slice out of the tracker.
-3. **Promote in dependency order.** The integrated preview lets you test the whole change before landing individual PRs. One tier-aware `/finish` handles each promotion.
+3. **Promote in dependency order.** Each slice gets reviewed before integration. Review and preview the combined feature before it lands on `main`.
 
 ## Other docs in this directory
 

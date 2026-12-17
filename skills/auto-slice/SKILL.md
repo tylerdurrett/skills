@@ -40,9 +40,11 @@ Send substantive findings and failed checks back to implementers. Verify the aff
 
 As lead, review the complete integrated diff and evidence against every acceptance criterion and the parent goal. Honor issue-specific prototype, visual, keyboard, and cross-browser checks. Run the [final checks](../review-pr/SKILL.md#final-checks) even on review opt-out. For a slice in a project with a browser suite, the lead runs the full suite once after review fixes, last before marking the PR ready. Follow the testing policy for failures.
 
-Keep the PR in draft until checks pass, substantive findings are resolved and the final revision has a clean review or explicit opt-out. Never merge.
+Keep the PR in draft until checks pass, substantive findings are resolved and the final revision has a clean review or explicit opt-out. The slice lead never merges.
 
-Summarize what works, the verification, and any remaining limitations. Under auto-feature, return the PR, final SHA, review status and blockers to the lead. Otherwise leave the user on the PR branch for review in its own worktree, with a running [local preview URL](../../../docs/agents/output-format.md#local-preview). Recommend finish only when ready.
+Under auto-feature, immediately return the PR, reviewed base and head SHAs, review-pr result, check evidence and blockers to the [feature lead](../auto-feature/SKILL.md#land-each-slice) for landing. A skipped review leaves the PR open.
+
+Otherwise leave the PR open on its branch in its own worktree, with a running [local preview URL](../../../docs/agents/output-format.md#local-preview). Summarize what works, verification and remaining limitations. Recommend finish only when ready.
 
 ## The Big Picture
 
