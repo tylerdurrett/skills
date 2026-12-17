@@ -1,15 +1,40 @@
 ---
 name: auto-feature
-description: Orchestrate a feature-sized issue, where each sub issue will itself be delegated using the auto-slice skill. This should ONLY be called by the user, and it should only be used on a feature sized issue or a specific list of slice sized issues.
+description: Orchestrates a feature or a named subset of its slices through reviewed PRs. Use when the user explicitly invokes auto-feature.
 disable-model-invocation: true
 ---
 
-The user will provide either an entire feature issue or a specific list of issues belonging to a feature. If the user wants you to implement the entire feature, you will first read each sub issue under the feature issue and create a DAG of the sub issues so you know how to delegate the work. If the user provides specific sub issues they want to work on, you should still determine the shape of the DAG so you can delegate them safely.
+## Start
 
-Now, I want you to act as orchestrator. You should delegate the implementation of each of these issues to sub agents. Have each slice agent follow the auto-slice skill on its issue, delegating implementation where useful and getting an independent review of the integrated diff. You yourself will not use auto-slice or do any implementation work. However, you should get up to speed to understand the work so you can manage appropriately, and you should report back when the agents finished so I can understand what was done. Each sub agent may attempt to set its finished work to the current git branch - that might not quite work, but at the end I'll need to review each item individually so we can work on letting me preview the branches then.
+Read the issue and labels. Route a single slice or task directly to [auto-slice](../auto-slice/SKILL.md). For initiatives recommend [decompose](../decompose/SKILL.md) and stop.
 
-Any parallel sub agents you create to work on individual slices should be able to communicate with each other if needed so they can coordinate in cases where they think they might risk overlapping or conflicting work.
+For a feature or list in an existing conversation, **stop before making changes**. Recommend a [fresh session](../../../docs/agents/output-format.md) with the exact command. Continue here only on explicit override.
 
-Instead of having each subagent attempt to take me to the slice pr branch, wait until all slices are complete and open the feature PR and take me to the feature pr branch
+## Prepare
 
-Get up to speed and then proceed to orchestrate the development of the issues the user provided. Do not do more than the user requested. If they gave you specific set of issues, do those only.
+Read the feature, comments and every child, even for a named subset. Treat everything outside the request as read-only, including during [inline triage](../triage/SKILL.md#per-spec-triage). Triage if needed and reroute by size. Respect closed or parked work.
+
+Build the full dependency DAG from native dependencies, `Blocked by #<N>` and the issue bodies. Older linear plans rely on GitHub sub-issue order alone. Honor that order unless the work is demonstrably independent.
+
+- **Named subset** — require outside prerequisites to have landed. [Check](../check/SKILL.md) and build only the requested slices. Skip whole-feature planning.
+- **Whole feature, missing or partial breakdown** — recommend [decompose](../decompose/SKILL.md). Offer **decompose and verify only**, **decompose, verify and implement**, or **stop**. Only the combined choice continues to implementation.
+- **Whole feature, existing plan** — run check if the `<!-- decomposition-check -->` result is missing, incomplete or stale.
+
+Refresh the DAG after plan changes. Require a verified plan and settled prototype decisions. Pause for meaningful product questions and suggest grilling or another prototype where useful. Follow established patterns for minor details.
+
+## Orchestrate
+
+Before branching from the remote base, check the feature and resolve any [pending glossary publication](../grill-with-docs/SKILL.md#commit-the-glossary) affecting this work. Give each requested open slice its own worktree and a fresh subagent to lead it. Pass the [auto-slice instructions](../auto-slice/SKILL.md), constraints and any review opt-out.
+
+You and every slice lead must [delegate all implementation](../auto-slice/SKILL.md#delegate-implementation), including tests, docs, integration changes and fixes. Require independent review of each slice unless explicitly skipped. If slice leads cannot spawn subagents, arrange their implementers and reviewers yourself.
+
+Parallelize independent slices as capacity allows. Let agents coordinate overlaps directly or relay decisions between them. Start dependent work from verified prerequisite heads. Stop for failed tests or unresolved reviews.
+
+## Hand off the integrated result
+
+Wait for all requested slices. Keep individual PRs available for review and leave the user's checkout alone during parallel work. Integrate and test the [combined result](../../../docs/agents/README.md#integration-branches). Review the full diff and evidence yourself against every requested acceptance criterion and the feature goal, including after fixes.
+
+- **Whole feature** — open or update the draft PR to `main` with `Closes #<F>`. Run [review-pr](../review-pr/SKILL.md) across the complete feature unless explicitly skipped. Always run [final checks](../review-pr/SKILL.md#final-checks). Leave the user on the feature PR branch in its worktree. The PR stays draft until finish reconciles it after the slices land.
+- **Named subset** — provide a combined local preview and only the requested slice PRs.
+
+Leave one running [local preview URL](../../../docs/agents/output-format.md#local-preview) for the integrated result. Summarize what each slice delivered, PRs, checks and blockers. Recommend finish in dependency order when ready. Never merge PRs.

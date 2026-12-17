@@ -1,29 +1,49 @@
 ---
 name: auto-slice
-description: Run a GitHub slice or task through implementation, independent review, and one PR. Use when the user invokes /auto-slice.
+description: Implements one GitHub slice or task through a reviewed PR. Use when invoked directly or delegated by auto-feature.
 disable-model-invocation: true
 ---
 
 ## Orchestrate
 
-Act as the orchestrator. Own the issue from its acceptance criteria through to one PR. Use the issue and relevant parent decisions as the brief. If the issue has `needs-triage`, delegate `/triage` first and follow its outcome.
+As lead, read the full issue, comments and relevant parent decisions. Keep every acceptance criterion in view through handoff. If unsized or labeled `needs-triage`, run [triage](../triage/SKILL.md#per-spec-triage) inline, delegating when possible, and follow its outcome.
 
-Prefer delegating implementation so you can keep the whole issue in view. Give each agent a clear outcome, why it matters, and the decisions that constrain it. Reuse an agent while its knowledge helps. Parallelize or get second opinions when it is sensible. If subagent context usage is visible, roughly 200k tokens is a cue to consider a fresh agent for the next distinct piece so an individual agent's context doesn't get excessively large. Use separate worktrees for concurrent edits. You own the correctness and maintainability of the integrated change.
+- `size:task` — stay in this session. One implementation subagent can handle the whole task.
+- `size:slice` — strongly recommend a [fresh session](../../../docs/agents/output-format.md) for a direct request mid-conversation. Plan steps internally. Never create task issues.
+- Larger issue — recommend the [next step for its size](../../../docs/agents/output-format.md) and stop.
+
+## Delegate implementation
+
+Leads plan, assign, integrate, verify and manage PRs. They never make implementation edits. Assign every change to an implementation subagent, including code, tests, docs, conflict resolution and fixes during integration, review or final checks. A review opt-out skips only independent review.
+
+Give each implementer the outcome, why it matters, constraints and required checks. In a regular progress update, say which subagent owns each part. Implementers make their assigned edits themselves and return the diff and test evidence.
+
+Use separate worktrees for concurrent edits. Reuse implementers while their knowledge helps. Around 200k context tokens, consider a fresh agent for the next distinct piece. Queue work when capacity is limited. If nested delegation is unavailable, have the parent arrange implementers and reviewers. Report a blocker if delegation remains unavailable.
 
 ## Build and review
 
-Follow the project's testing instructions and share them with implementers. Run focused tests while building, including specs that exercise changed shared paths. Include required docs with the change. When handing off, point the next agent to the work and summarize what's verified and what's left.
+Require ready or active work and satisfied prerequisites. Resolve or [recheck](../check/SKILL.md) any parent plan blockers affecting this slice before building. Inspect linked prototype winners. Pause for meaningful unresolved design decisions and recommend a prototype where useful.
 
-Have an independent agent review the integrated diff against the issue and exercise each changed flow. Check correctness, regressions, and opportunities to simplify. Use the owner's test results to choose fresh probes where a passing test could miss a defect. Honor issue-specific prototype, visual, keyboard, and cross-browser checks.
+Before branching from the remote base, check the issue and resolve any [pending glossary publication](../grill-with-docs/SKILL.md#commit-the-glossary) affecting this work. Resume or start work on the [issue branch](../../../docs/agents/README.md#integration-branches).
 
-Resolve substantive findings and verify the affected behavior. Fold minor wording and style edits into an existing fix when worthwhile.
+For legacy task children, inspect their PRs and build only what remains. Account for delivered and active work. Recommend resolving any blocking child before finishing the slice.
+
+Have implementers include required docs and run focused tests per project instructions, including specs that exercise changed shared paths. Review their changes and evidence before integrating. When handing off, point the next agent to the work and summarize what's verified and what's left.
+
+Run the project's available typecheck and unit tests on the PR commit, reusing passing results for that commit. Open one draft PR against the issue's integration base with `Closes #<N>`, or update the existing PR. Replace `ready-for-agent` with `in-progress`.
+
+Run [review-pr](../review-pr/SKILL.md) automatically unless explicitly skipped. During review, have independent agents exercise each changed flow against the issue and integrated diff. Check correctness, regressions, and opportunities to simplify. Use the owner's test results to choose fresh probes where a passing test could miss a defect.
+
+Send substantive findings and failed checks back to implementers. Verify the affected behavior. Discard tiny nits.
 
 ## Hand off one PR
 
-Confirm the integrated result meets every acceptance criterion and supports the parent goal. Run the project's available typecheck and unit tests on the PR commit, reusing passing results for that commit. For a slice in a project with a browser suite, the lead runs the full suite once after review fixes, last before the PR. Follow the testing policy for failures.
+As lead, review the complete integrated diff and evidence against every acceptance criterion and the parent goal. Honor issue-specific prototype, visual, keyboard, and cross-browser checks. Run the [final checks](../review-pr/SKILL.md#final-checks) even on review opt-out. For a slice in a project with a browser suite, the lead runs the full suite once after review fixes, last before marking the PR ready. Follow the testing policy for failures.
 
-Open one PR against the issue's integration base. Summarize what works, the verification, and any remaining limitations. Leave the user on the PR branch for review.
+Keep the PR in draft until checks pass, substantive findings are resolved and the final revision has a clean review or explicit opt-out. Never merge.
+
+Summarize what works, the verification, and any remaining limitations. Under auto-feature, return the PR, final SHA, review status and blockers to the lead. Otherwise leave the user on the PR branch for review in its own worktree, with a running [local preview URL](../../../docs/agents/output-format.md#local-preview). Recommend finish only when ready.
 
 ## The Big Picture
 
-Make sure that you're aware of the larger project goals and/or roadmap, the existing work that's been done, and the goals of this milestone or larger set of work and of this issue specifically. Keep working on this until it works perfectly, and if you need to make any minor spec changes based on new findings to keep the issue in line with our goals, you may do so.
+Stay aware of the project goals, roadmap, existing work and milestone. Work through the issue until it meets those goals or report a concrete blocker. You may clarify minor spec details as you learn more. Consult the user before changing scope or product behavior.

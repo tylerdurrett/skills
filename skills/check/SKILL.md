@@ -1,39 +1,29 @@
 ---
 name: check
-description: Read-only review of a spec or its decomposition by two independent subagents. Checks coverage, scope, codebase assumptions, sizing and sequencing according to the spec's tier. Use /audit to resolve findings on the tracker.
+description: Checks and repairs GitHub specs and decompositions with independent reviewers. Use after decomposition, when triage prepares a standalone slice for readiness, or on request.
 ---
 
 # Check
 
-Read-only sanity check on a tier-bearing spec's decomposition. The skill reads the input's `size:*` label and runs the appropriate per-tier checks: coverage at initiative and feature tier, codebase grounding + sizing + sequencing at slice tier, narrow spot-check at task tier.
-
-Issue-shape hygiene (template fields, body sections, label conventions) is `/decompose`'s and `/triage`'s job. This skill is purely about correctness.
-
-This skill is read-only. No issue body edits, no comments, no working-tree changes. Output is a conversation. Surface findings one at a time and discuss them with the user. The terminal `## Findings` block at the end of the run is the only structured artifact; `/audit` parses it identically across all four tiers.
-
-For label vocabulary see [docs/agents/triage-labels.md](../../../docs/agents/triage-labels.md); for the canonical end-of-run output (and the explicit exception covering this skill) see [docs/agents/output-format.md](../../../docs/agents/output-format.md).
+Review coverage, scope, codebase grounding, sizing and sequencing, then resolve confirmed problems on the [tracker](../../../docs/agents/issue-tracker.md). The lead owns the edits. Reviewers work read-only. Honor requests for a read-only check throughout, including triage, labels and comments.
 
 ## When to use
 
-- After `/decompose` publishes a spec's children, before kicking off `/auto-slice` against any task. The `/decompose` end-of-run line recommends running this skill at exactly that moment.
+- Automatically after decompose publishes or refreshes a breakdown.
+- Automatically from [standalone slice triage](../triage/SKILL.md#standalone-slice-review) before readiness. Use slice mode on the saved issue.
 - After the maintainer hand-edits a spec body or a child body in a way that might have shifted coverage or scope.
-- On a single `size:task` when you want a narrow codebase-grounding pass before execution.
-
-## When NOT to use
-
-- The spec has no size label. Run `/triage` first to size it.
-- The spec is closed. Coverage of closed work is meaningless.
-- You want to **edit** the spec or its children. That's `/audit` (write path) or `/decompose` (re-decompose path).
+- On a slice or task for a focused review before implementation. Check a named subset as individual slices and keep edits within that subset.
 
 ## Input
 
-The user passes an issue reference: `#<N>`, a bare number, or a full `https://github.com/<owner>/<repo>/issues/<N>` URL. Resolve to a number, then fetch the spec:
+Accept `#<N>`, a bare number, or a full GitHub issue URL. Verify the [tracker repository](../../../docs/agents/issue-tracker.md) before reducing any issue, parent or child URL to a number. Fetch the spec with
 
 ```bash
 gh issue view <N> --json number,title,body,labels,state,comments
 ```
 
 Read the body and every comment before doing anything else.
+Include parent decisions and prototype verdicts. Verify the required behavior, allowing production implementation choices to differ from a prototype.
 
 ### Mode dispatch
 
@@ -43,17 +33,17 @@ The spec's size label picks the mode:
 | ----------------- | ---------- | ------------------------------------------------------------------------------------------------- |
 | `size:initiative` | initiative | DoD coverage + out-of-scope drift against feature children                                        |
 | `size:feature`    | feature    | User-stories coverage + out-of-scope drift against slice children                                 |
-| `size:slice`      | slice      | AC coverage + out-of-scope drift + codebase grounding + per-task sizing + sequencing              |
+| `size:slice`      | slice      | Acceptance criteria, exclusions, codebase grounding, one-PR sizing and sequencing                  |
 | `size:task`       | task       | Codebase grounding + AC sanity-check, plus lightweight sibling-context checks if a parent exists  |
 
 ### Refusal paths
 
-Stop and tell the user clearly when any of these hold. Do not guess, do not improvise.
+Apply [inline triage](../triage/SKILL.md#per-spec-triage) for missing size or sections on an open spec. Skip writes in read-only mode. Stop and explain if any of these prevent a reliable review.
 
 - **Missing issue.** `gh issue view` errored (404, network, auth). Surface the error verbatim and exit.
 - **Closed spec.** `state` is `CLOSED`. Exit.
-- **No size label.** Spec carries none of `size:initiative` / `size:feature` / `size:slice` / `size:task`. Tell the user to run `/triage <N>` first.
-- **Body lacks the tier's required forward-coverage section.** Per the table below. Surface and tell the user to re-run `/to-spec` (which writes the section by template) or hand-add the section before re-running.
+- **Invalid input.** Require an open spec on the tracker. Reject a branch, file path, PR URL or Wayfinder ticket.
+- **Missing size or coverage section.** If evidence cannot fill the gap, name what is missing and request the needed information or decision. Never pass an incomplete spec.
 
 | Mode       | Required body section          |
 | ---------- | ------------------------------ |
@@ -64,30 +54,25 @@ Stop and tell the user clearly when any of these hold. Do not guess, do not impr
 
 ### Soft skip
 
-If the body lacks `## Out of Scope` (or `## Out of scope`, case varies by template), continue with the forward (coverage) check only. Note the negative-check skip in the conversation's opening line so the user knows the run was partial. The `## Findings` block at the end is unchanged in shape, just absent any out-of-scope-drift bullets.
-
-If the user passes a non-issue argument (a branch name, a file path, a PR URL), refuse politely and tell them the shape: `/check #<N>` against an open size-labeled spec. Decomposition lives on the tracker as native sub-issues, not as files in a `.plans/` directory; a path argument is almost certainly a stale habit.
+If `## Out of Scope` or `## Out of scope` is absent, continue the coverage review. Report the skipped exclusion check where applicable. Required missing sections still block readiness.
 
 ## Fetching children
 
-All modes except task mode (without a parent) fetch children once, up front:
+For an initiative or feature, read direct children in native order. For a slice or task with a parent, read the parent and relevant siblings. Include any legacy task children of a slice. Set `parent` to the issue number whose children you’re reading.
 
 ```bash
-gh issue list --search "parent-issue:<owner>/<repo>#<N>" \
-  --state all \
-  --json number,title,state,labels,body \
-  --limit 100
+gh api --paginate "repos/{owner}/{repo}/issues/$parent/sub_issues"
 ```
 
-Read every child's body. Closed children matter for the forward check (a target addressed by a shipped child is covered, not uncovered) and for sequencing (they're part of the dependency graph regardless). Closed children are out of scope for per-child sizing checks (they've shipped).
+Read each child body and any decisions in comments. Keep closed children in scope for coverage and sequencing. Skip sizing and edits on closed work. Credit closed work only when actually delivered.
+
+Carry forward unresolved publication errors. In a full writable decomposition review, retry incomplete children by number through [Publish children](../decompose/SKILL.md#publish-children) before counting gaps. Leave failed publications at `needs-triage`. If an initiative or feature has no breakdown, recommend [decompose](../decompose/SKILL.md) first and stop.
 
 ## Independent review
 
-For every valid `/check` at every tier, launch **two fresh, independent subagents** in parallel. Give both the same spec, comments, related issues and applicable tier instructions. Each reviews the whole scope in a separate context without seeing your conclusions or the other reviewer's work.
+Follow the [review loop](../../../docs/agents/review.md). Each round, give the current issues to at least two fresh subagents in parallel. Each reviews the whole scope independently and looks for counterexamples. Ask one to focus on coverage and exclusions, another on feasibility and dependency order. Reviewers apply the relevant checks below directly without delegating or invoking this skill again.
 
-**Reviewer instructions.** When assigned as a reviewer by `/check` or `/audit`, apply the tier checks below directly. Stay read-only, do not delegate or invoke `/check` again, and return only your `## Findings` block to the coordinator.
-
-**Coordinator instructions.** Wait for both reviews. Replace a failed reviewer with a fresh one. If two reviews cannot be completed, report the check as incomplete without a `## Findings` block. Verify claims against the evidence, resolve disagreements and merge duplicates. Discuss the verified findings with the user and emit one final block in the format below.
+For full feature plans, apply the slice checks to each open slice. Ground concrete code claims at the slice level. For initiatives, review outcomes and dependencies without requiring a finished design for each feature.
 
 ## Initiative mode (`size:initiative`)
 
@@ -127,15 +112,15 @@ For each item in `## Out of Scope`, flag any slice child whose body appears to s
 
 ## Slice mode (`size:slice`)
 
-Five categories. Skip any category cleanly if it doesn't apply rather than padding the report.
+Skip inapplicable checks. Slices plan implementation steps internally and never require task issues.
 
 If an agent brief comment exists on the slice (rescue layer from a thin-body `/triage` run, per [triage/AGENT-BRIEF.md](../triage/AGENT-BRIEF.md)), read it for additional context. The slice body remains the canonical contract; the brief is not a third source of truth.
 
 ### 1. AC coverage and out-of-scope drift
 
-For each item in the slice body's `## Acceptance criteria`, verify at least one open or closed task child's body delivers it. Uncovered ACs are severity `blocker`. Partially covered ACs (the child touches the area but the AC's exact criterion isn't met) are severity `concern`.
+Trace each promised behavior to testable `## Acceptance criteria`, including prototype decisions and the slice’s part of the parent stories. Missing coverage is a `blocker`. Account for delivered and pending legacy tasks, leaving remaining criteria to the slice PR. Flag partial coverage, contradictory sibling criteria and unintentional duplication as `concern`.
 
-For each item in `## Out of scope`, flag any task child whose body appears to scope in excluded work. Severity normally `concern`; promote to `blocker` only on unambiguous contradictions.
+Flag acceptance criteria or legacy task children that pull in excluded behavior. Severity normally `concern`; promote to `blocker` only on unambiguous contradictions.
 
 ### 2. Codebase grounding
 
@@ -145,13 +130,17 @@ The highest-value check. Every concrete claim about existing code in the slice b
 
 Before grounding any code assertion, establish WHICH branch's code the spec builds on and inspect FILE CONTENTS AT THAT REF — not the ambient working tree. The working tree's current branch is NOT a safe proxy for the spec's baseline: it is often on `main`, which lacks in-flight feature code, so a file or symbol that is absent there may be fully present on the branch the slice actually builds on.
 
+At each level verify the native parent against `**Part of:** #<P>`. Use the verified native parent even if the body line is missing. Flag conflicting parents, a declared but unattached parent or a failed lookup as blockers. Never guess a parent or fall back to `main` on a lookup error.
+
 Pick the baseline ref in this order:
 
 1. The spec body's `**Integration Branch:**` line (e.g. `slice/issue-207-path-simplification`) — use it IF it exists on origin.
-2. If the spec's own integration branch does NOT exist yet (slice not started — common when auditing right after `/decompose`), fall back to the PARENT's: read the `**Part of:** #<P>` line, `gh issue view <P>` for the parent body, and use ITS `**Integration Branch:**`. Walk up the parent chain until you find a branch that exists on origin.
+2. If the spec's own integration branch does NOT exist yet (slice not started — common when auditing right after `/decompose`), fall back to the PARENT's. Read the verified parent's body with `gh issue view <P>` and use ITS `**Integration Branch:**`. Walk up the parent chain until you find a branch that exists on origin.
 3. Ultimate fallback, only if nothing in the chain exists on origin: the repo default branch (`main`).
 
 `git fetch` the chosen ref, then read contents at it — `git show <ref>:path/to/file.ts` — for every grounding check below. Absence of a file or symbol in the working tree must NEVER be reported as "doesn't exist / hallucinated" without first confirming absence against the established baseline ref.
+
+Pin the fetched commit for each issue. If origin cannot be reached or the fetch fails, report the check as incomplete. A failed lookup is no evidence of absence.
 
 > Cautionary example (the #207 false halt): a check ran against the ambient working tree, which was on `main`. `main` lacked the in-flight feature's `outlineScene.ts`, so the check reported the file and a dependency as hallucinated — both were real on the feature's integration branch, which was never fetched. Establishing the baseline ref first is what prevents this.
 
@@ -169,42 +158,32 @@ Watch especially for:
 
 When in doubt, read the file.
 
-### 3. Per-task sizing
+### 3. Sizing and verification
 
-For each open task child, sanity-check its body:
+Check whether a slice fits one coherent, independently demoable PR. For any open legacy task children, also apply [task mode](#task-mode-sizetask). Never generate task issues from a slice.
 
-- Flag tasks with more than ~6 AC items (likely needs further splitting).
-- Flag tasks with no clear verification step (typecheck, test, manual smoke).
+- Flag missing verification steps (typecheck, test, manual smoke).
 - Flag vague or non-actionable AC items ("update the relevant code", "refactor as needed").
-- Flag tasks that bundle code changes with unrelated test additions, or vice versa, in ways that won't produce a coherent PR.
+- Flag unrelated changes or tests bundled in a single PR.
 
 ### 4. Sequencing
 
-Native GitHub sub-issue order is the implicit default sequence; non-linear dependencies are encoded as `Blocked by #<N>` markers in a child's body. Read both. Keep closed children in scope; they're part of the dependency graph even after they ship.
+Read native GitHub sub-issue order, `Blocked by #<N>` markers and native dependencies together. Older linear plans use native order as their default sequence. Preserve that ordering when markers are absent unless the work is demonstrably independent.
 
-Flag only the cases where wrong sequencing produces a broken intermediate state, not table prettiness:
+Flag cycles, missing prerequisites and sequencing that breaks an intermediate state.
 
-- A task that imports a symbol introduced by a later task. The intermediate tree won't compile.
-- Schema changes referenced by code in an earlier task. Types won't exist yet.
-- Breaking type changes (collapsing a discriminated union, removing a public field) split across multiple tasks. The intermediate state has half-migrated consumers.
-- Drops that precede the consumer rewrite that frees them (e.g. dropping a column in task 2 when task 4 still reads it).
+- A slice that imports a symbol introduced by a later slice. The intermediate tree won’t compile.
+- Schema changes referenced by code in an earlier slice. Types won't exist yet.
+- Breaking type changes (collapsing a discriminated union, removing a public field) that leave consumers half-migrated between PRs.
+- Drops that precede the consumer rewrite that frees them (e.g. dropping a column while another slice still reads it).
 
-A `Blocked by #X` marker pointing at a non-existent sibling, a closed-but-unmerged task, or a task outside this slice is a finding too; the marker won't gate execution as intended.
+Flag `Blocked by #X` markers pointing to nonexistent issues, closed-but-unmerged work or prerequisites outside the plan. Verify any external prerequisite has actually landed before relying on it.
 
 ## Task mode (`size:task`)
 
 Narrow spot-check on the task itself.
 
-Resolve the parent first. If the body's first line is `**Part of:** #<P>`, fetch the parent body and the sibling task bodies (open + closed) once up front:
-
-```bash
-gh issue list --search "parent-issue:<owner>/<repo>#<P>" \
-  --state all \
-  --json number,title,state,body \
-  --limit 100
-```
-
-If no `**Part of:**` line is present, the task is a standalone leaf. Skip the parent fetch and run the two narrow checks below without sibling context.
+Use `**Part of:** #<P>` or the native parent to find sibling context. For a standalone task, run the two narrow checks below.
 
 ### 1. Codebase grounding
 
@@ -222,41 +201,14 @@ Sanity-check the task's `## Acceptance criteria`:
 
 When the parent was fetched, two additional narrow checks run:
 
-- **Lightweight sequencing.** If this task's body references a symbol, helper, or schema change that would come from a later open sibling, flag it as a sequencing finding. Closed siblings count as shipped, so references to their output are fine. Not a full slice-wide sequencing pass.
+- **Lightweight sequencing.** Flag references to a symbol, helper, or schema change provided by a later open sibling. Verify delivery before crediting a closed sibling.
 - **AC duplication or drift.** If this task's `## Acceptance criteria` repeats or contradicts the parent's `## Acceptance criteria` or any sibling's ACs, flag as `concern`.
 
 Skip the full forward (coverage) and negative (out-of-scope drift) checks. Coverage is a sibling-shape question that belongs to slice mode; the task is a leaf.
 
-## Output
+## Findings and repairs
 
-Discuss findings with the user one at a time. The skill is conversational. Surface a finding, talk it through, move to the next.
-
-If a soft-skip applies (negative check skipped because the body lacks an out-of-scope section), open the conversation with a one-line preamble noting the skip, e.g. `_<Tier> #<N> has no_ \`## Out of Scope\` _section. Running forward (coverage) check only._`. The preamble is conversational, not part of the `## Findings` block.
-
-At the end of every completed run, print the canonical end-of-run output. This skill is an explicit exception to the three-block template (per [docs/agents/output-format.md](../../../docs/agents/output-format.md#skills-that-are-exceptions-to-the-template)): the `## Findings` block IS the structured artifact orchestrators parse, sandwiched between a one-sentence outcome line and a single `> Next step:` line.
-
-### End-of-run shape
-
-```
-Audited <tier> #<N>; <N> findings surfaced (or "clean bill").
-
-## Findings
-
-- [<severity>] <one-line claim>. <ref> [<ref> ...]
-- [<severity>] <one-line claim>. <ref>
-
-> Next step: `/<skill> [args]`. <one-sentence reason>.
-```
-
-The outcome line names the audited tier in plain English (`initiative`, `feature`, `slice`, `task`). The next-step line is one of:
-
-- `/decompose <N>` if the audit was clean and the next loop iteration is decomposition into children. (Initiative or feature, no findings.)
-- `/auto-slice <N>` if a task audit was clean and the task is ready to implement.
-- If findings exist, omit the skill name and write `> Next step: resolve the findings above before continuing.` so the maintainer resolves them before the loop advances.
-
-The `## Findings` block must sit between the outcome and next-step lines so orchestrators parsing the bottom-most `## Findings` heading reach it deterministically.
-
-### Block shape
+Reviewers return a `## Findings` block with one substantive finding per line, or `_No issues surfaced._` for a complete clean review. Never emit the clean sentinel on refusal. A missing, partial or failed review never counts as clean.
 
 ```
 ## Findings
@@ -265,40 +217,42 @@ The `## Findings` block must sit between the outcome and next-step lines so orch
 - [<severity>] <one-line claim>. <ref>
 ```
 
-- `<severity>` is one of `blocker`, `concern`, `nit`. Use `blocker` for things that will break execution (hallucinated APIs, missing schema, sequencing that won't compile, uncovered ACs, uncovered user stories, unambiguous out-of-scope contradictions). Use `concern` for things that probably need addressing but aren't tree-killing (partial coverage, ordinary out-of-scope drift, AC duplication). Use `nit` for everything else.
-- The one-line claim is the same one-sentence summary used when raising the finding in conversation. No multi-sentence explanations; those belong above.
-- `<ref>` is a `path/to/file.ts:line` (bare path is fine when the whole file is the cite) or an issue/comment URL. Coverage findings cite tracker URLs (the spec or specific children); grounding findings cite file paths. Multiple references are space-separated on the same bullet.
-- One bullet per finding, in the order they were surfaced in conversation.
+Use `blocker` for missing scope or issues that break execution. Use `concern` for material ambiguity, partial coverage or drift. Cite the issue URL for coverage and the inspected file and line for code claims. Ignore tiny nits and preferences. They never justify edits, another round or a question.
 
-### Clean-bill case
+Merge the reviewers’ blocks into one list, treating findings that make the same claim about the same target as one finding.
 
-If no issues were surfaced, still emit the block with the canonical sentinel so a parser doesn't have to special-case "absent":
+Confirm each finding yourself by reading the cited issue or code at the [baseline ref](#establish-the-baseline-ref-first). Drop refuted claims and work already covered or shipped. On a read-only run, return the verified findings and stop.
 
-```
-## Findings
+Fix the problem where it lives. Edit the open spec or affected open child in scope. Preserve confirmed intent, metadata, prototype links and unrelated content. Leave a coherent spec without a change log.
 
-_No issues surfaced._
+```bash
+gh issue edit <N> --body-file <tmp>
 ```
 
-The italic-underscore form is load-bearing. Orchestrators use it to distinguish "ran cleanly" from "ran but the block is missing or malformed" (which they treat as a failed leg).
+- **Uncovered scope** belongs in the appropriate child. Only a full decomposition review may create missing features or slices or split oversized children. Use only [Publish children](../decompose/SKILL.md#publish-children) so the review does not recurse.
+- **Closed children** are never edited.
+- **Other specs** keep their bodies and labels. When a fix changes something an open sibling or parent depends on (a schema, API or type contract, or ordering), leave a comment there explaining the change. For a named subset, report outside impacts to the caller instead.
 
-### Refusal paths do not emit the block
+If a tracker write fails, report the error and carry on with the rest.
 
-When the skill exits via any of the [refusal paths](#refusal-paths) (missing issue, closed spec, no size label, missing required body section, non-issue argument), surface the refusal message and stop. Do not append `## Findings`, do not append the clean-bill sentinel. The orchestrator distinguishes "leg refused" from "leg ran clean" by the absence vs presence of the block; emitting the sentinel on refusal collapses those two outcomes and breaks the parser.
+## When to ask the user
 
-The soft-skip path (body lacks an out-of-scope section) is **not** a refusal; the forward check still runs, so the block is still emitted.
+Settle everything you can from the spec, codebase and [domain docs](../../../docs/agents/domain.md). Consult the user when any of these apply.
 
-## Hard rules
+- It would change what the spec promises: its scope, its behaviour, the intent of an acceptance criterion, or what is out of scope.
+- Two reasonable fixes lead to materially different work, and nothing documented chooses between them.
+- The rounds are not converging: a finding returns after you fixed it, or each round surfaces as much as the last.
 
-- **Read-only.** No `gh issue edit`, no `gh issue comment`, no `gh issue create`, no working-tree modifications. The skill emits a `## Findings` block to the terminal and exits.
-- **Output contract is uniform across tiers.** `## Findings` heading, bullet shape, severity vocabulary, clean-bill sentinel. `/audit` parses any tier's output with one parser; deviating from the contract breaks the orchestrator.
-- **Semantic judgement, not lexical.** Children are not required to cite stories or AC numbers in their bodies. Judge coverage by reading the bodies. When in doubt, prefer `concern` over silent coverage. A false-positive concern is cheap; a false-negative miss is the failure mode this skill exists to prevent.
-- **The slice body is the contract, not the brief.** When an agent brief comment exists, it's additional context, not a third source of truth.
+Finish everything that does not depend on the answer first, then group the remaining questions unless an interview is needed. For each one, say what is wrong, what the options are, and which you recommend.
 
-## What this skill does NOT do
+For open design decisions, flag affected unstarted issues `needs-grilling` once publication is verified, preserve active `in-progress` labels and suggest a prototype where useful. Use [grill-with-docs](../grill-with-docs/SKILL.md#incremental-capture) for design interviews. Save each confirmed answer on the same issue before the next question. After confirmed alignment, run [to-spec](../to-spec/SKILL.md) with inline triage on that issue before rechecking.
 
-- It does not write anywhere. No comments, no body edits, no new issues. `/audit` is the write path.
-- It does not audit a spec's `## Implementation Decisions` against the codebase at the feature tier. That's the slice-level codebase grounding check.
-- It does not require children to cite story or AC numbers.
-- It does not auto-fix anything it surfaces. The maintainer reads the findings and decides.
-- It does not run automatically from `/decompose`. The integration is a printed nudge in `/decompose`'s end-of-run line.
+## Recheck and hand off
+
+Reread the saved issues. After substantive changes, repeat with fresh reviewers, up to three rounds total. Failed writes, incomplete checks, unreviewed fixes and unresolved decisions block implementation. Never weaken requirements to pass.
+
+If [standalone slice triage](../triage/SKILL.md#standalone-slice-review) is waiting, return the final result to step 3 of that review once, even when a direct check needed triage or to-spec to repair the issue. Resume state selection without starting another check.
+
+For a full decomposition, maintain one short parent comment marked `<!-- decomposition-check -->` with review time, covered issues, result and blockers. A child awaiting design decisions still needs alignment even when coverage is sound.
+
+Return results to the caller or follow [the handoff rules](../../../docs/agents/output-format.md). Summarize findings resolved, rounds and remaining blockers. Link the reviewed spec and issues edited, created or notified. Recommend one next step appropriate to the actual result.

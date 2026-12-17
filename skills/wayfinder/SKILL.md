@@ -106,10 +106,10 @@ Two modes. Either way, **never resolve more than one ticket per session** — wi
 
 ### Chart the map
 
-User invokes with a loose idea.
+User invokes with a loose idea. Keep the [local draft](../grill-with-docs/SKILL.md#freeform-ideas) current as decisions settle until the map exists.
 
 1. **Name the destination.** Use `/grilling` and `/domain-modeling` to settle scope.
-2. **Map the frontier.** Grill again, **breadth-first** this time: fan out across the whole space rather than deep on any one thread, surfacing the open decisions and the first steps takeable now. **If this surfaces no fog** — the way to the destination is already clear, the whole journey small enough for one session — you don't need a map. Stop and ask the user how they'd like to proceed.
+2. **Map the frontier.** Grill again, **breadth-first** this time: fan out across the whole space rather than deep on any one thread, surfacing the open decisions and the first steps takeable now. **If this surfaces no fog** — the way to the destination is already clear, the whole journey small enough for one session — you don't need a map. For project specs, [finish alignment and capture](../grill-with-docs/SKILL.md#prototype-decision). Otherwise ask the user how they'd like to proceed.
 3. **Create the map** (label `wayfinder:map`): Destination and Notes filled in, Decisions-so-far empty, the fog sketched into **Not yet specified**.
 4. **Create the tickets you can specify now** as child issues of the map — then wire blocking edges in a **second pass** (issues need ids before they can reference each other). Wiring sorts them into the frontier and the blocked; everything you can't yet specify stays in the fog — the **Not yet specified** section.
 5. **Fire the research subagents.** Claim each research ticket, then delegate winning claims to `/research` workers. The coordinator alone writes tracker state.
@@ -122,11 +122,12 @@ User invokes with a map (URL or number). A ticket is **optional** — without on
 1. Load the **map** — the low-res view, not every ticket body.
 2. Choose the ticket. If the user named one, use it. Otherwise take the first frontier ticket in order. **Claim it** through the tracker doc's full token protocol; continue only if your token wins.
 3. Resolve it — **zoom as needed** and invoke the skills named in Notes. Use `/grilling` plus `/domain-modeling` for grilling tickets; delegate `/research` tickets; invoke `/prototype` for prototype tickets. A task performs only the prerequisite action its question requires, never destination work.
+   For a grilling ticket, the coordinator saves confirmed decisions incrementally in one progress comment on that ticket. Reread it on resume. Keep the question in the body and reserve final resolution for the completed decision.
 4. As coordinator, post the resolution, release the token, close the ticket, and index it on the map. Research workers return artifacts; prototype tickets remain open until the human records a verdict.
 5. Add newly-surfaced tickets (create-then-wire); graduate any fog the answer has made specifiable, clearing each graduated patch from **Not yet specified** so it lives only as its new ticket. If the answer reveals a ticket — this one or another — sits beyond the destination, **rule it out of scope** rather than resolving it on the route. If the decision invalidates other parts of the map, update or delete those tickets.
 
 ### Complete the map
 
-When every child is closed and no fog remains, fetch the full resolutions and artifacts, then invoke `/to-spec` in Wayfinder mode. Link both artifacts, never make the spec a native child of the map, and close the map only after the spec exists. Recommend `/triage <spec>`.
+When every child is closed and no fog remains, fetch the full resolutions and artifacts. Confirm the assembled plan with the user if still outstanding, then invoke `/to-spec` in Wayfinder mode. Link both artifacts, never make the spec a native child of the map, and close the map only after the spec exists. After inline triage, give the [next step for its size](../../../docs/agents/output-format.md).
 
 The user may run unblocked tickets in parallel, so expect other sessions to be editing the tracker concurrently.

@@ -146,5 +146,5 @@ Because each run recomputes every node from live state and writes a complete bod
 3. **Idempotent refresh.** Re-run on the same parent → the existing `## Sub-issue DAG` section is replaced, not duplicated.
 4. **Independent children.** Two children with no relationship render as separate roots (no spurious edge).
 5. **No sub-issues.** Run against a leaf issue → no body edit, a plain "nothing to graph" message.
-6. **Tier-agnostic.** Works the same against a `size:feature` (slices) or `size:slice` (tasks) or an unlabeled issue.
+6. **Tier-agnostic.** Works the same against a `size:feature` (slices) or a legacy `size:slice` with task children or an unlabeled issue.
 7. **`recolor.mjs` is colors-only.** On a parent that already has a chart, close one child and add `in-progress` to another, then run `node .agents/skills/dag/recolor.mjs <N>`. The two nodes change class (green / amber); the node ids, edges, classDefs, and legend are unchanged. Re-running with no state change writes nothing ("colors already current"). Against an issue with no DAG section it is a clean no-op.

@@ -2,9 +2,11 @@
 
 Specs (initiatives, features, slices, tasks) for this repo all live as GitHub issues on `<owner>/<repo>`. Use the `gh` CLI for all operations. `gh` resolves the repo automatically from `git remote -v` (the `origin` remote points at `<owner>/<repo>`).
 
-For the canonical hierarchy and label vocabulary, see [triage-labels.md](triage-labels.md). At a glance: initiative → feature → slice → task → PR. Every lifecycle issue is a "spec" of some size; size determines which decomposition step applies next.
+See [labels and sizing](triage-labels.md). Initiatives contain features and features contain slices. Slices and tasks can stand alone. Never generate GitHub tasks to plan a slice.
 
 ## Conventions
+
+Before using a bare number from a link, verify the issue or PR belongs to this repository. Keep cross-repository references qualified.
 
 - **Create an issue**: `gh issue create --title "..." --body "..."`. Use a heredoc for multi-line bodies.
 - **Read an issue**: `gh issue view <number> --comments`, filtering comments by `jq` and also fetching labels.
@@ -15,7 +17,7 @@ For the canonical hierarchy and label vocabulary, see [triage-labels.md](triage-
 
 ## When a skill says "publish to the issue tracker"
 
-Create a GitHub issue.
+Update the original issue when one exists, preserving unrelated content. Create a GitHub issue only for new work. Verify the saved body, labels and links.
 
 ## When a skill says "fetch the relevant ticket"
 

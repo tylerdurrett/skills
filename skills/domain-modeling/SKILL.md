@@ -49,4 +49,4 @@ If any of the three is missing, skip the ADR. Use the format in [ADR-FORMAT.md](
 
 ## Capture safely
 
-Preserve unrelated work, stage only this session's files, and ask before committing or pushing unless the invoking workflow owns it. Leave ambiguous branch or overlap cases local.
+Preserve unrelated edits and staging. After plan confirmation, [grill-with-docs](../grill-with-docs/SKILL.md#commit-the-glossary) automatically commits and pushes the interview’s `CONTEXT.md` changes. On `main` that push includes all local commits. For other commits and pushes, ask first unless already authorized. Leave ambiguous branch or overlap cases local.

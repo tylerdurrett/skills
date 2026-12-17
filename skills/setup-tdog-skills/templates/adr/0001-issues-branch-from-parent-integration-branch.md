@@ -5,24 +5,17 @@
 
 ## Context
 
-`main` activity is intentionally kept low. Features, the most common
-form of parent issue, already use a long-running integration branch
-(`feature/issue-<N>-*`) that task PRs target, with the feature branch
-itself merged to main only when the feature is done.
-
-With multi-task slices added as a third level under features, skill
-behavior needs to stay uniform across the hierarchy. The rule for
-which branch a given issue's work lands on has to be explicit;
-without one, every skill rediscovers the per-level branching question
-and any controller that orchestrates them has to encode it as
-conditional logic.
+Features collect slice PRs on an integration branch
+(`feature/issue-<N>-*`) until the whole feature can land on `main`.
+Each slice gets one PR and plans its steps internally. Standalone slices
+and tasks can go straight to `main`. Older slices may still have task
+children. All of these paths need a consistent rule for choosing a base.
 
 ## Decision
 
-**An issue's working branch is its parent's integration branch.** If
-the parent has no integration branch, recurse upward. `main` is only
-the fallback for issues with no parent (orphan issues), or for
-top-level parents promoting upward at the end of their lifecycle.
+**Start each issue's branch from its nearest ancestor's integration
+branch and target that branch with the PR.** Walk up the parent chain.
+If no ancestor has an integration branch, use `main`.
 
 Concretely:
 
@@ -31,19 +24,18 @@ Concretely:
 | Orphan issue            | `main`                            |
 | Feature                 | `main` (feature branch is itself) |
 | Slice (under a feature) | the feature's integration branch  |
-| Task (under a slice)    | the slice's integration branch    |
+| Legacy task under a slice | the slice's integration branch  |
 
 The rule recurses cleanly: initiatives carry no integration branch, so
 a feature that descends from an initiative still branches off `main`.
 
-`Closes #N` on a PR essentially never auto-closes its referenced issue
-under this rule, because almost every PR targets a non-default branch.
-Skills that merge PRs (`/finish`) therefore always close the leaf
-issue explicitly.
+`Closes #N` auto-closes a linked issue only when the PR lands on the
+default branch. After a verified merge, `/finish` checks the issue
+and closes it if needed.
 
-When all of a parent's children close, the parent's integration branch
-is ready to promote upward to its own parent's branch. This is the
-recursive shape captured in tier-aware `/finish`.
+Before promoting a feature, verify all in-scope slices landed on its
+branch. Reconcile any [feature preview](../agents/README.md#integration-branches)
+with that result and recheck it before merging. Initiatives close manually.
 
 ## Alternatives rejected
 

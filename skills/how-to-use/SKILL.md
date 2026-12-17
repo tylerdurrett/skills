@@ -11,7 +11,7 @@ This skill is **static**: the output is the same every invocation. It does not s
 
 ## Hard rules
 
-- **Print the report below verbatim.** Do not modify, summarize, expand, or interpolate. The whole point is predictability; same answer every time.
+- **Print the report below verbatim** with just the host's command prefix. Use `@` for Codex and `/` for Claude. Do not summarize, expand or interpolate.
 - **Do not run survey commands.** No `gh`, no `git`, no file listings. The skill is offline.
 - **Do not invoke other skills.** Mention them as text; never run them.
 - **Do not preface the output** with phrases like "Here's the manual" or "Sure, let me explain." Just print the report.
@@ -19,30 +19,29 @@ This skill is **static**: the output is the same every invocation. It does not s
 ## The report
 
 ```
-This project ships work through a small recursive loop, where each step
-is a slash command. The same shape applies whether you're landing a
-one-line fix or a multi-month initiative.
+Start with an idea or a GitHub note. Ask the agent to interview you
+until you're aligned. It will recommend the next step as you go.
 
 ## The hierarchy
 
-Five tiers, top to bottom. Bigger tiers contain smaller tiers.
+Four issue sizes and the PR that delivers the work.
 
 - **Initiative** (`size:initiative` issue): a directed effort toward an
   outcome. Groups multiple features.
 - **Feature** (`size:feature` issue): a meaningful unit of user-facing
   value. Has its own integration branch.
 - **Slice** (`size:slice` issue): a vertical, demoable cut of a feature.
-  Contains multiple tasks. Has its own integration branch when
-  multi-task.
-- **Task** (`size:task` issue): one PR's worth of work. The leaf.
+  The agent plans its steps internally and opens one PR.
+- **Task** (`size:task` issue) is small enough to implement in one go.
+  Existing task issues are fine. Slices never generate task issues.
 - **PR**: the actual code change, opened against the parent's
   integration branch.
 
 Every lifecycle issue on the tracker is a **spec**, regardless of tier;
 the size label is what tells you which tier it sits at. A slice can sit
-under a feature (typical) or stand alone as an orphan; behavior is
-identical. Wayfinder maps and tickets are pre-spec decision work outside
-this hierarchy.
+under a feature or stand alone. Both use the same implementation flow.
+Wayfinder maps and tickets are pre-spec decision work outside this
+hierarchy.
 
 ## The loop
 
@@ -58,45 +57,48 @@ this hierarchy.
 1. **`/grill-with-docs`** interviews you about the idea, weighing it
    against `CONTEXT.md` and the project's ADRs. Sharpens vocabulary,
    surfaces gaps, updates docs inline as decisions resolve.
-2. **`/to-spec`** captures the conversation as a spec on the tracker,
-   sized at one of the four tiers. The size call is the skill's best
-   guess, stated inline so you can override. Parent linkage is inferred
-   from context. Specs land with `needs-triage`.
+   Each answer is saved on the issue or in a local draft as you go.
+   Expect a delegated **`/prototype`** for most UI changes if you agree.
+   After alignment, the agent automatically commits only this interview’s
+   confirmed `CONTEXT.md` edits on `main` or the branch carrying the work,
+   then pushes to the matching remote branch. On `main`, the push includes
+   every unpushed commit on local `main`.
+2. After you confirm the plan, **`/to-spec`** automatically creates or
+   updates a GitHub spec. It explains the size so you can override it
+   and checks any inferred parent with you.
+3. **`/triage`** runs inline. It checks the size, declares integration
+   branches, seeds initiative progress and assigns the next state.
+   For a standalone slice it runs **`/check`** automatically before
+   marking the issue ready.
 
-**Per tier**, recursively, until everything bottoms out as tasks:
+**Choose the next step by size.**
 
-3. **`/triage`** verifies the spec's size (may change it), declares the
-   integration branch for features and slices, seeds the sticky progress
-   comment for initiatives, applies the next state label, clears
-   `needs-triage`.
-4. **`/decompose`** breaks initiatives into features, features into
-   slices and slices into tasks. Prefer fewer, larger slices when related
-   work makes one useful end-to-end demo.
-5. **`/check`** sends the same spec to two independent subagents at every
-   tier. The coordinator verifies their findings and combines them in
-   one read-only report. **`/audit`** also fixes verified findings in the
-   spec and its open children, then repeats the review until ready.
-   It asks you when a decision calls for your judgment.
+- For an initiative or feature, run **`/decompose`** to create features
+  or slices respectively. Prefer fewer, larger slices when related work
+  makes one useful demo. Start fresh or compact first if context is low.
+  It runs **`/check`** automatically. Independent reviewers challenge
+  the plan, the agent fixes verified problems and reviewers recheck.
+  You decide open product questions. You can also run `/check` yourself.
+- For a feature, start a fresh session with **`/auto-feature`**. Continuing
+  in an existing conversation needs your explicit go-ahead. If slices
+  are missing, you can choose planning only, planning plus implementation
+  or stop. A single slice or task routes to `/auto-slice`.
+- For a slice, start a fresh session with **`/auto-slice`**.
+- For a task, run **`/auto-slice`** here. One implementation agent is enough.
 
-**Per task**, once a leaf is ready:
+**`/auto-slice`** delegates implementation for every slice or task and
+opens one PR per issue.
 
-6. **`/auto-slice`** implements the task end-to-end on a branch off its
-   parent's integration branch, then opens a PR for review. It can also
-   take a whole slice in one run.
-7. **`/finish`** lands the PR, closes the task, prunes the local branch.
+**Review and land.**
 
-**Per parent**, once all its children are closed:
+Both automation skills run **`/review-pr`** unless you opt out. You can
+also call it yourself. Fresh reviewers check correctness, code quality,
+security, cloud costs and tests. Expect a local URL when there's a web
+flow to try. The PRs stay open for you.
 
-- Run **`/finish`** on the slice to promote its integration branch onto
-  the feature's branch. Intermediate; not user-visible yet.
-- Run **`/finish`** on the feature to promote its branch onto `main`.
-  This is the production-visible moment.
-- Initiatives close manually; the maintainer decides when the
-  Definition of done is met.
-
-The recursion is the point: the triage → decompose → check trio runs
-once per tier. Initiatives decompose into features, features into
-slices, slices into tasks. Same primitives, different layer.
+Run **`/finish`** to land one PR at a time. It closes the issue and
+prunes the branch. Land slices in dependency order, then the feature.
+Initiatives close manually when you decide the Definition of done is met.
 
 ## The labels
 
@@ -107,9 +109,9 @@ Four orthogonal axes on every spec:
   triage.
 - **State axis** (`needs-triage` / `needs-info` / `needs-grilling` /
   `ready-for-agent` / `ready-for-human` / `deferred` / `wontfix`):
-  where the spec sits in the triage workflow. `needs-grilling` is the
-  one to know: synthesized children of `/decompose` land with it,
-  waiting for a `/grill-with-docs` pass before they're ready to execute.
+  where the spec sits in the triage workflow. `needs-grilling` marks
+  open product or design decisions. Expect it for generated features
+  unless already aligned, and for slices that need discussion.
 - **Lifecycle axis** (`in-progress` / closed): whether active work has
   begun. Set automatically by the lifecycle skills.
 - **Category axis** (`bug` / `enhancement` / `cleanup`): optional, for
@@ -123,12 +125,12 @@ and decision tickets separately; they are not a fifth lifecycle axis.
 Code flows up the hierarchy the same way the spec hierarchy flows down:
 
     main
-     └── feature/issue-<F>-<slug>           created lazily on first task
-          └── slice/issue-<S>-<slug>        created when the slice is multi-task
-               └── <type>/issue-<T>-<slug>  task branch
+     └── feature/issue-<F>-<slug>           created lazily on first use
+          └── slice/issue-<S>-<slug>        one branch per slice
+               └── <type>/issue-<T>-<slug>  legacy child task, if any
 
-Each task's PR targets its parent's integration branch. `/finish` walks
-promotions up the tree.
+A PR targets the parent's integration branch or `main` for standalone
+work. A feature preview combines the slices for testing before they land.
 
 ## A few helpers
 
@@ -144,7 +146,7 @@ promotions up the tree.
 
 - **You have work in progress:** run **`/triage`** with no arguments.
 - **You have a foggy, multi-session idea:** run **`/wayfinder`**.
-- **You have an idea brewing:** run **`/grill-with-docs`**.
+- To explore an idea, ask the agent to talk it through.
 - **You're not sure:** run **`/triage`** with no arguments.
 ```
 

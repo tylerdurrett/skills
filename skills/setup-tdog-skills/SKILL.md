@@ -1,6 +1,6 @@
 ---
 name: setup-tdog-skills
-description: Scaffold the per-repo configuration the tdog engineering skills assume — an `## Agent skills` block in CLAUDE.md/AGENTS.md, the canonical docs under `docs/agents/`, and the integration-branch ADR under `docs/adr/`. Run before first use of `/wayfinder`, `/triage`, `/to-spec`, `/decompose`, `/check`, `/audit`, `/finish`, or `/grill-with-docs` — or any time those skills appear to be missing context about the issue tracker, the label vocabulary, the integration-branch convention, or the domain doc layout.
+description: Scaffold the per-repo configuration the tdog engineering skills assume — an `## Agent skills` block in CLAUDE.md/AGENTS.md, the canonical docs under `docs/agents/`, and the integration-branch ADR under `docs/adr/`. Run before first use of `/wayfinder`, `/triage`, `/to-spec`, `/decompose`, `/check`, `/review-pr`, `/finish`, or `/grill-with-docs` — or any time those skills appear to be missing context about the issue tracker, the label vocabulary, the integration-branch convention, or the domain doc layout.
 disable-model-invocation: true
 ---
 
@@ -12,7 +12,7 @@ Scaffold the per-repo configuration the tdog engineering skill set assumes:
 - **Triage labels** — the strings used for the canonical state vocabulary, including the `cleanup` category for out-of-scope housekeeping.
 - **Domain docs** — where `CONTEXT.md` and ADRs live, and the consumer rules for reading them.
 
-Plus four fixed-shape documents that every workflow skill grep's against (not user-configurable), and the integration-branch ADR (referenced by `/triage`, `/decompose`, and `/finish`; numbered 0001 by default, bumped to the next free slot if the repo already has ADRs occupying it).
+Plus the fixed-shape documents that every workflow skill grep's against (not user-configurable), and the integration-branch ADR (referenced by `/triage`, `/decompose`, and `/finish`; numbered 0001 by default, bumped to the next free slot if the repo already has ADRs occupying it).
 
 This is a prompt-driven skill, not a deterministic script. Explore, present what you found, confirm with the user, then write. Assume the user does not know what these terms mean — each section is preceded by a short explainer.
 
@@ -34,11 +34,11 @@ ls docs/adr 2>/dev/null
 Things to gather:
 
 - **Repo identity.** `gh repo view --json nameWithOwner --jq .nameWithOwner`. The result is the literal `<owner>/<repo>` string the templates will be rewritten with. If `gh` errors or the remote isn't GitHub, surface this immediately — see the step 2 preamble for the halt condition.
-- **Memory files at the repo root.** Does `CLAUDE.md` exist? Does `AGENTS.md` exist? Both? Neither? If both exist, treat `CLAUDE.md` as canonical and prefer editing it; mention `AGENTS.md` to the user as a duplicate worth resolving.
+- **Memory files at the repo root.** Check for `CLAUDE.md` and `AGENTS.md`. Follow [step 4b](#4b-pick-the-memory-file-to-edit), including the `@AGENTS.md` import case.
 - **Existing `## Agent skills` block** in either file. If present, the skill updates it in place; don't append a duplicate.
 - **`CONTEXT.md`, `CONTEXT-MAP.md`** at the repo root. Their presence steers Section B's default.
-- **`docs/adr/`** — what numbered ADRs are already there? The integration-branch ADR drops in as `0001-*.md` by default; if the directory already has ADRs, scan for the highest existing number and pick the next free slot.
-- **`docs/agents/`** — does prior output already exist? If any of `README.md`, `triage-labels.md`, `issue-tracker.md`, `output-format.md`, `lifecycle-initiative.md`, or `domain.md` is already there, treat this as a re-run and skip the rewrite for the ones that are intact.
+- **`docs/adr/`** — reuse an existing integration-branch ADR. For a new one use `0001` or the next number after the highest existing ADR.
+- **`docs/agents/`** — does prior output already exist? If any of `README.md`, `triage-labels.md`, `issue-tracker.md`, `output-format.md`, `review.md`, `lifecycle-initiative.md`, or `domain.md` is already there, treat this as a re-run and skip the rewrite for the ones that are intact.
 
 ### 2. Present findings and ask
 
@@ -71,7 +71,7 @@ The seven canonical state roles:
 
 Plus the lifecycle label `in-progress` and the category labels `bug`, `enhancement`, **`cleanup`**.
 
-Default: each role's string equals its name. Ask the user only whether they want to override any of those strings. If they do, capture the mapping in `docs/agents/triage-labels.md`'s "What replaced what" table so `/triage` recognises both old and new during transition.
+Use the defaults unless the user overrides them. For overrides, add a "What replaced what" table in `docs/agents/triage-labels.md` so `/triage` recognises both old and new during transition.
 
 > **Don't ask about the size tier or Wayfinder labels.** `size:initiative`, `size:feature`, `size:slice`, `size:task`, `wayfinder:map`, `wayfinder:research`, `wayfinder:prototype`, `wayfinder:grilling`, and `wayfinder:task` are **fixed strings** the workflow skills grep for. Renaming them would mean editing every skill that references them, which is out of scope for the setup. Document them as immutable in the template and move on.
 
@@ -91,8 +91,8 @@ gh label create enhancement      --color A2EEEF --description "New feature or im
 gh label create cleanup          --color CFD3D7 --description "Refactor / dedup / housekeeping" 2>/dev/null
 gh label create size:initiative  --color BFD4F2 --description "Multi-feature effort" 2>/dev/null
 gh label create size:feature     --color BFD4F2 --description "Multi-slice feature" 2>/dev/null
-gh label create size:slice       --color BFD4F2 --description "Multi-task vertical cut" 2>/dev/null
-gh label create size:task        --color BFD4F2 --description "One PR's worth of work" 2>/dev/null
+gh label create size:slice       --color BFD4F2 --description "One demoable change in one PR" 2>/dev/null
+gh label create size:task        --color BFD4F2 --description "A small self-contained change" 2>/dev/null
 gh label create wayfinder:map       --color 5319E7 --description "Multi-session decision map; outside spec lifecycle" 2>/dev/null
 gh label create wayfinder:research  --color C2E0C6 --description "Wayfinder primary-source research ticket" 2>/dev/null
 gh label create wayfinder:grilling  --color D4C5F9 --description "Wayfinder human decision session" 2>/dev/null
@@ -119,8 +119,9 @@ These come along for free, regardless of the answers above:
 
 - **`docs/agents/README.md`** — the system overview every workflow skill references. Fixed convention.
 - **`docs/agents/output-format.md`** — the end-of-run output template every workflow skill grep's against. Fixed convention.
+- **`docs/agents/review.md`** — independent review and repair for `check` and `review-pr`.
 - **`docs/agents/lifecycle-initiative.md`** — initiative-tier rules (`<!-- progress-comment:initiative -->` marker, manual closure, two-phase intent → materialization). Fixed convention.
-- **`docs/adr/NNNN-issues-branch-from-parent-integration-branch.md`** — referenced by `/triage`, `/decompose`, and `/finish`. Drops in from the template at `templates/adr/0001-*.md`. Default slot is `0001`; if `docs/adr/` already has ADRs, scan for the highest existing number and use the next free slot instead. Either way, rewrite the file's header `# ADR-NNNN — …` to match the chosen number, and update the references in the freshly-written `docs/agents/README.md` (the link in the "Integration branches" section) and in [issue-tracker-local-markdown.md](./templates/agents/issue-tracker-local-markdown.md) before writing. **Do not** patch references inside the consumer skills under `skills/` — those live in the published library, not the user's repo.
+- **`docs/adr/NNNN-issues-branch-from-parent-integration-branch.md`** — use the number from step 1. Match the ADR heading and the link text and path under “Integration branches” in `docs/agents/README.md`. The skills use that section to locate the decision. Leave the installed skills and templates intact.
 
 ### 3. Confirm and edit drafts
 
@@ -128,7 +129,7 @@ Show the user a draft of:
 
 - The `## Agent skills` block to add to whichever of `CLAUDE.md` / `AGENTS.md` is being edited.
 - The contents of `docs/agents/issue-tracker.md`, `docs/agents/triage-labels.md`, `docs/agents/domain.md`.
-- A note that `docs/agents/README.md`, `docs/agents/output-format.md`, `docs/agents/lifecycle-initiative.md`, and `docs/adr/NNNN-issues-branch-from-parent-integration-branch.md` (where `NNNN` is `0001` or the next free slot) will be written verbatim from the templates with `<owner>/<repo>` substituted.
+- A note that `docs/agents/README.md`, `docs/agents/output-format.md`, `docs/agents/review.md`, `docs/agents/lifecycle-initiative.md`, and `docs/adr/NNNN-issues-branch-from-parent-integration-branch.md` (where `NNNN` is `0001` or the next free slot) will be written verbatim from the templates with `<owner>/<repo>` substituted.
 
 Let them edit before writing. If they push back on something fixed (e.g. "do we really need lifecycle-initiative.md?"), the answer is yes — the workflow skills link to it by path and the link will 404 without it. Surface the reason and move on.
 
@@ -156,7 +157,7 @@ If an `## Agent skills` block already exists in the chosen file, update its cont
 
 #### 4c. Write the `## Agent skills` block
 
-Keep this block minimal. The chosen memory file (`CLAUDE.md` / `AGENTS.md`) loads into **every** agent session, so cost-per-token is highest here. Everything the block could spell out — the label vocabulary, the integration-branch rule, the domain layout, the initiative lifecycle, the output format — is already written once in `docs/agents/*` and restated in `docs/agents/README.md`, and every consuming skill (`/triage`, `/finish`, `/decompose`, `/check`, `/audit`, `/to-spec`) links the relevant `docs/agents/*` doc and the ADR directly by relative path. An in-file copy is pure duplication that drifts. The block's only job is to point a fresh agent at the README and name the tracker.
+Keep this block minimal. The chosen memory file (`CLAUDE.md` / `AGENTS.md`) loads into **every** agent session, so cost-per-token is highest here. Everything the block could spell out — the label vocabulary, the integration-branch rule, the domain layout, the initiative lifecycle, the output format — is already written once in `docs/agents/*` and restated in `docs/agents/README.md`, and every consuming skill (`/triage`, `/finish`, `/decompose`, `/check`, `/review-pr`, `/to-spec`) links the relevant `docs/agents/*` doc and the ADR directly by relative path. An in-file copy is pure duplication that drifts. The block's only job is to point a fresh agent at the README and name the tracker.
 
 Default to the bare pointer:
 
@@ -178,9 +179,10 @@ For each path, copy the template verbatim, then run a literal substitution `<own
 | `docs/agents/issue-tracker.md`                    | `templates/agents/issue-tracker.md`                             | verbatim (GitHub backend; the only one supported today) |
 | `docs/agents/triage-labels.md`                    | `templates/agents/triage-labels.md`                             | apply any Section A label remap to the "What replaced what" table |
 | `docs/agents/output-format.md`                    | `templates/agents/output-format.md`                             | verbatim |
+| `docs/agents/review.md`                           | `templates/agents/review.md`                                    | verbatim |
 | `docs/agents/lifecycle-initiative.md`             | `templates/agents/lifecycle-initiative.md`                      | verbatim |
 | `docs/agents/domain.md`                           | `templates/agents/domain.md`                                    | enumerate per-package layout if Section B picked multi-context |
-| `docs/adr/NNNN-issues-branch-from-parent-integration-branch.md` | `templates/adr/0001-issues-branch-from-parent-integration-branch.md` | `NNNN` is `0001` by default; bump to the next free slot if `docs/adr/` already has ADRs occupying it (see "What the user does NOT pick" above). Rewrite the `# ADR-NNNN — …` header to match. |
+| `docs/adr/NNNN-issues-branch-from-parent-integration-branch.md` | `templates/adr/0001-issues-branch-from-parent-integration-branch.md` | use the number from step 1 in the filename, heading and overview link |
 
 If `docs/agents/` or `docs/adr/` don't exist yet, create them. Idempotency rule: if a destination file already exists with non-trivial differences from the template, **do not silently overwrite** — show the user a diff and let them decide. Re-runs against a clean install should be no-ops.
 
@@ -200,26 +202,26 @@ Tell the user the setup is complete. List the files that were written (or update
 
 - They can edit `docs/agents/*.md` directly later — the workflow skills read those files at runtime; changes take effect immediately.
 - Re-running `/setup-tdog-skills` is only necessary if they want to restart from scratch or pick up a future revision of the templates.
-- The natural next move is `/triage` (no args) for a survey, or `/to-spec` to capture the first idea.
+- Recommend a backlog survey for an active repo or invite the user to talk through a first idea. Use the host’s command prefix.
 
 End-of-run output per [docs/agents/output-format.md](./templates/agents/output-format.md) (this skill produces durable artifacts, so the three-block template applies):
 
 ```
 Scaffolded tdog skills under <owner>/<repo>.
 
-- docs/agents/{README,issue-tracker,triage-labels,output-format,lifecycle-initiative,domain}.md
+- docs/agents/{README,issue-tracker,triage-labels,output-format,review,lifecycle-initiative,domain}.md
 - docs/adr/NNNN-issues-branch-from-parent-integration-branch.md  (NNNN = the slot chosen at write time)
 - ## Agent skills block in <CLAUDE.md|AGENTS.md>
 
-> Next step: `/triage`. Survey the tracker (will be quiet on a fresh repo) and confirm the labels resolve.
+> Next step: `<host-prefix>triage`. Survey the tracker and confirm the labels resolve.
 ```
 
 ## Verification
 
 After a fresh run in a previously-unconfigured repo, all of the following should be true:
 
-1. `ls docs/agents/` shows `README.md`, `issue-tracker.md`, `triage-labels.md`, `output-format.md`, `lifecycle-initiative.md`, `domain.md`.
-2. `ls docs/adr/` includes `NNNN-issues-branch-from-parent-integration-branch.md` (where `NNNN` is `0001` or the next free slot if `0001` was already taken), with the references in `docs/agents/README.md` and `docs/agents/issue-tracker.md` matching the chosen number.
+1. `ls docs/agents/` shows `README.md`, `issue-tracker.md`, `triage-labels.md`, `output-format.md`, `review.md`, `lifecycle-initiative.md`, `domain.md`.
+2. The link under “Integration branches” in `docs/agents/README.md` resolves to the chosen integration-branch ADR. A rerun reuses the same ADR.
 3. `CLAUDE.md` (or `AGENTS.md`) has a bare `## Agent skills` block that points at `docs/agents/README.md` and names the tracker — no inline restatement of labels, branches, domain, lifecycle, or output format.
 4. `grep -rn "<owner>/<repo>" docs/` returns nothing.
 5. `gh label list` includes all seven state labels, `in-progress`, the four `size:*` labels, the three category labels (including `cleanup`), and the five `wayfinder:*` labels.
@@ -230,4 +232,4 @@ After a fresh run in a previously-unconfigured repo, all of the following should
 - It does not edit the workflow skills under `skills/`. Those are the published library; the user's repo's `docs/agents/` is the configuration surface.
 - It does not seed `CONTEXT.md` or any ADR other than the integration-branch one. `/grill-with-docs` is the producer for both.
 - It does not create initial specs or initiatives. `/to-spec` is the producer.
-- It does not support tracker backends other than GitHub. Local markdown, Linear, Jira, and GitLab would need adapter work in the consumer skills (`/wayfinder`, `/triage`, `/decompose`, `/finish`, `/to-spec`, `/audit`, `/check`) before they could be offered here. The local-markdown template file at `templates/agents/issue-tracker-local-markdown.md` is kept as forward-compatible scaffolding for that future work.
+- It does not support tracker backends other than GitHub. Local markdown, Linear, Jira, and GitLab would need adapter work in the consumer skills (`/wayfinder`, `/triage`, `/decompose`, `/finish`, `/to-spec`, `/review-pr`, `/check`) before they could be offered here. The local-markdown template file at `templates/agents/issue-tracker-local-markdown.md` is kept as forward-compatible scaffolding for that future work.

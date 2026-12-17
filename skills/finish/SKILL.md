@@ -1,18 +1,18 @@
 ---
 name: finish
-description: Tier-aware finish skill (formerly `/ship`, renamed because Claude Code took that name). Reads the input spec's `size:*` label and dispatches. `size:task` squash-merges the PR, closes the task, prunes the local feature branch; falls back to a defensive close when no open PR exists. `size:slice` opens a promotion PR onto the feature integration branch (or `main` for orphans), prompts merge-now-or-review, closes the slice, deletes the local slice branch. `size:feature` opens the final promotion PR onto `main`, closes the feature, deletes the local feature branch, ticks the parent initiative's progress comment if any. `size:initiative` refuses (initiatives close manually). Use when the user says "ship task <N>", "ship slice <S>", "ship feature <F>", "land PR <#>", "close out slice <S>", "promote feature <F>", or "close task <N> defensively".
+description: Tier-aware finish skill (formerly `/ship`, renamed because Claude Code took that name). Reads the input spec's `size:*` label and dispatches. `size:task` squash-merges the PR, closes the task, prunes the local feature branch; falls back to a defensive close when no matching open or merged PR exists. `size:slice` reuses or opens a promotion PR onto the feature integration branch (or `main` for orphans), prompts merge-now-or-review, closes the slice, deletes the local slice branch. `size:feature` reuses or opens the final promotion PR onto `main`, closes the feature, deletes the local feature branch, ticks the parent initiative's progress comment if any. `size:initiative` refuses (initiatives close manually). Use when the user says "ship task 42", "ship slice 43", "ship feature 44", "land PR 45", "close out slice 43", "promote feature 44", or "close task 42 defensively".
 ---
 
 # Finish
 
-A single tier-aware finish skill. The user says "ship the thing"; the skill reads the input's `size:*` label and picks the right mechanics. The moment-of-truth (intermediate vs. user-visible production ship) lives in the outcome line, not in the skill's name.
+A single tier-aware finish skill. The user says "ship the thing"; the skill reads the input's `size:*` label and picks the right mechanics. Name where the code landed. Merging to `main` does not deploy it.
 
 | Tier              | What `/finish` does                                                                                                                                                |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `size:task` (PR open)    | Squash-merge the PR, sync the local base branch, close the task, prune the local feature branch.                                                            |
-| `size:task` (no PR)      | Offer a defensive close: strip active-state labels and close the task on the tracker, no git operations. Use when the work was absorbed elsewhere or dropped. |
-| `size:slice`      | Verify children closed, open promotion PR onto the feature integration branch (or `main` for orphan slice), prompt merge-now-or-review, close the slice, delete the local slice branch. |
-| `size:feature`    | Verify children closed, open promotion PR onto `main`, prompt merge-now-or-review, close the feature, delete the local feature branch, tick the parent initiative's `<!-- progress-comment:initiative -->` row if any. |
+| `size:task` (no open or merged PR) | Offer a defensive close: strip active-state labels and close the task on the tracker, no git operations. Use when the work was absorbed elsewhere or dropped. |
+| `size:slice`      | Verify prerequisites, reuse or open the slice PR onto the feature integration branch (or `main` for orphan slice), prompt merge-now-or-review, close the slice, delete the local slice branch. |
+| `size:feature`    | Verify in-scope children landed, reuse or open promotion PR onto `main`, prompt merge-now-or-review, close the feature, delete the local feature branch, tick the parent initiative's `<!-- progress-comment:initiative -->` row if any. |
 | `size:initiative` | Refuse. Initiatives close manually; see [docs/agents/lifecycle-initiative.md](../../../docs/agents/lifecycle-initiative.md).                                       |
 
 This skill is stateful at the promotion tiers but presents as a single invocation: it detects whether a promotion PR already exists and whether it has been merged, and resumes from the right step. Re-running is always safe.
@@ -20,19 +20,31 @@ This skill is stateful at the promotion tiers but presents as a single invocatio
 ## Hard rules
 
 - **One spec per invocation.** Even if multiple ship candidates are ready, stop after one.
+- Never merge children implicitly or deploy. Follow [handoff rules](../../../docs/agents/output-format.md) for every suggestion, using `@finish 42` in Codex or `/finish 42` in Claude.
 - **Strict-stop on a dirty working tree.** Surface what's there and ask the user; do not auto-restore.
 - **Refuse merges with failing checks or unresolved review.** "I'm happy with it" doesn't override CI. The user merges manually with `gh` directly if they want to override.
-- **At the task tier: squash + `--delete-branch`, force-delete the local feature branch (`-D`).** Squash produces non-byte-identical commits; the PR being MERGED on the remote is the authority.
+- **Tasks use squash.** Use `--delete-branch` and local cleanup only when safe under T4–T6. Squashed commits have different IDs.
 - **At the slice/feature tier: merge commit (`gh pr merge --merge`), safe local-branch delete (`-d`, never `-D`).** A merge commit on the promotion target preserves the per-child PR history. If `-d` refuses, that is signal: stop and ask.
-- **Do not touch the remote integration branch at the slice/feature tier.** Leaving it on origin preserves an emergency rollback path. A future cleanup sweep removes the remote branch after a grace period.
+- **Do not delete the remote integration branch at the slice/feature tier.** Leaving it on origin preserves an emergency rollback path. A future cleanup sweep removes the remote branch after a grace period.
+- **Respect worktrees.** Check `git worktree list` before branch changes. Work only in the clean PR worktree or an isolated checkout. Leave unrelated worktrees, occupied branches and active previews untouched. Report skipped cleanup.
+- A failed lookup is never evidence that a branch, child, prerequisite or PR is absent. Stop on ambiguity or failed required checks.
+
+## Before any merge
+
+1. Verify the PR's repository, head and base against the [branch rules](../../../docs/agents/README.md#integration-branches). Check native dependencies and `Blocked by #<N>`. Require prerequisites to have landed on the target.
+   For slices, follow [auto-feature](../auto-feature/SKILL.md#prepare) for unmarked dependencies and legacy sub-issue order. Check each prerequisite commit against the fetched target with `git merge-base --is-ancestor`. Inspect `<base-sha>..<head-sha>` for stacked sibling commits. Stop if any would land implicitly.
+2. Run [review-pr](../review-pr/SKILL.md) unless explicitly skipped or already clean for the current base and head SHAs. Require its [final checks](../review-pr/SKILL.md#final-checks) on the proposed merge even on opt-out. Resolve substantive findings before seeking approval. Mark workflow drafts ready only after these checks and any preview reconciliation pass. Ask before changing a manually drafted PR.
+3. Get explicit confirmation for this revision. Immediately recheck both SHAs, mergeability, CI, review status and branch protection. For previews also verify the feature tip still matches the commit reconciled in P4. Stop for conflicts, pending or failed checks and unresolved reviews. On change, repeat reconciliation as needed, reverify and reconfirm. Never bypass protections or enable auto-merge.
+4. Verify `gh pr view <PR#> --json state,mergeCommit` reports `MERGED` before closing issues or cleaning up.
 
 ## Step 1: Identify the spec and dispatch
 
-If the user passed an issue number `<N>`, use it. Otherwise infer from the current branch:
+If the user passed an issue number `<N>`, use it. For a PR, read its exact `Closes`, `Fixes` or `Resolves` reference and head branch. Ask about conflicting matches. Otherwise infer from the branch.
 
 - `feat|fix|refactor|chore/issue-<N>-<slug>` -> task ship for `<N>`.
 - `slice/issue-<N>-<slug>` -> slice ship for `<N>`.
 - `feature/issue-<N>-<slug>` -> feature ship for `<N>`.
+- `preview/issue-<N>-<slug>` -> feature preview for `<N>`.
 - Anything else -> ask the user.
 
 Read the spec's size label:
@@ -45,35 +57,38 @@ gh issue view <N> --json state,title,labels --jq '[.labels[].name] | map(select(
 - `size:slice` or `size:feature` -> [Promotion flow](#promotion-flow-slice-and-feature).
 - `size:initiative` -> refuse:
   > Initiatives close manually. The maintainer decides when the initiative's Definition of done is met. See `docs/agents/lifecycle-initiative.md`.
-- Missing or unrecognized -> refuse and recommend `/triage <N>` to size it.
+- Missing or unrecognized -> refuse and recommend `triage` with the issue number to size it.
 
-If the spec is already `CLOSED` at the promotion tiers, the previous run finished; skip directly to the final-cleanup verification block and exit.
+Verify the repository, issue, head and target before resuming a merged PR's cleanup. If the issue is `CLOSED` without that merge, stop without writes.
 
 ## Task-tier flow
 
-The closing bracket of a task's implementation PR, regardless of parent kind. The flow branches on whether an open PR exists:
+The closing bracket of a task's implementation PR, regardless of parent kind. The flow branches on whether a matching open or merged PR exists:
 
-- **PR exists**: squash + delete-branch + fast-forward base + close task. Steps T1 through T8.
-- **No PR exists**: defensive close on the tracker, no git operations. Step T1d.
+- **PR exists**: squash an open PR, sync the base and prune the task branch where safe, then verify closure. Steps T1 through T8.
+- **No open or merged PR**: defensive close on the tracker, no git operations. Step T1d.
 
-GitHub's `Closes #<N>` keyword only auto-closes when a PR merges into the repo's default branch. Per [ADR-0001](../../../docs/adr/0001-issues-branch-from-parent-integration-branch.md) (or whatever slot the integration-branch ADR landed in), almost every task PR targets a non-`main` integration branch, so this skill makes that gap invisible.
+GitHub's `Closes #<N>` keyword only auto-closes when a PR merges into the repo's default branch. A task with a parent can target an [integration branch](../../../docs/agents/README.md#integration-branches). Always verify closure.
 
 ### T1. Identify the PR (or route to defensive close)
 
-If the input was a PR number directly, use it. If it was an issue number `<N>`, search for the open PR that closes it:
+Use a directly named open or merged PR. For an issue number `<N>` or an abandoned PR, search all pages for a matching head or exact closing reference.
 
 ```bash
-gh pr list --state open --search 'in:body "Closes #<N>"' --json number,state,title,baseRefName,headRefName,url
+gh api --paginate 'repos/{owner}/{repo}/pulls?state=all&per_page=100' --jq '
+  .[] | select((.head.ref | test("^(feat|fix|refactor|chore)/issue-<N>-"))
+    or ((.body // "") | test("(?i)\\b(close[sd]?|fix(es|ed)?|resolve[sd]?):?\\s+#<N>\\b")))
+  | {number,title,state,merged_at,head:.head.ref,base:.base.ref,body,html_url}' || exit 1
 ```
 
-- Exactly one match -> use it; continue to T2.
-- Multiple matches -> stop and ask which PR.
-- Zero matches -> route to [T1d: Defensive close](#t1d-defensive-close-no-open-pr).
+- One open match -> continue to T2. For a verified merged match (`merged_at` set), resume T5.
+- Multiple open or merged matches -> stop and ask which PR.
+- None, or only closed unmerged PRs -> mention any abandoned PRs and offer [T1d: Defensive close](#t1d-defensive-close-no-open-pr).
 
 ### T2. Sanity-check the PR
 
 ```bash
-gh pr view <PR#> --json number,state,mergeable,baseRefName,statusCheckRollup,reviewDecision,headRefName,body,url
+gh pr view <PR#> --json number,state,isDraft,mergeable,baseRefName,baseRefOid,headRefOid,statusCheckRollup,reviewDecision,headRefName,body,url
 ```
 
 Halt with a clear message if any of these fail:
@@ -81,13 +96,14 @@ Halt with a clear message if any of these fail:
 - `state` is not `OPEN` -> already merged or closed; ask the user.
 - `mergeable` is `CONFLICTING` -> tell the user to resolve and try again.
 - Any required check in `statusCheckRollup` is `FAILURE` -> name the failed check(s) and stop.
-- `reviewDecision` is `CHANGES_REQUESTED` -> stop. (Treat `REVIEW_REQUIRED` and `null` as fine; branch protection will enforce if it must.)
+- `reviewDecision` is `CHANGES_REQUESTED` -> stop. Honor any required review.
 
 Parse the PR body for the closing reference (`Closes #<N>`, `Fixes #<N>`, `Resolves #<N>`). Capture `<N>`. If absent, surface and ask whether to proceed without the issue-close step.
 
 `<base-branch>` is the PR's `baseRefName`.
 
-Summarize the PR (number, title, base, head, the issue it closes) and ask the user to confirm before proceeding.
+Summarize the PR (number, title, base, head, the issue it closes) and check for open children before proceeding. Resolve in-scope children first.
+Unless repairs are already authorized, get confirmation before `review-pr` edits the PR or pushes changes. T4 still requires merge approval.
 
 ### T3. Verify clean working tree
 
@@ -99,13 +115,17 @@ If output is non-empty: stop, show the user, suggest `git restore`/`git stash`/`
 
 ### T4. Merge
 
+Apply [Before any merge](#before-any-merge) and confirm the task and target. Use `--delete-branch` only for a disposable task branch pointing at the approved head, when switching to the base and deleting both local and remote task branches are safe. Otherwise omit it and defer branch cleanup.
+
 ```bash
-gh pr merge <PR#> --squash --delete-branch
+gh pr merge <PR#> --squash --delete-branch --match-head-commit <head-sha>
 ```
 
 If the merge fails (race against another push, protected-branch policy), surface the error and stop.
 
 ### T5. Sync the local base branch and close the task issue
+
+Skip local sync and pruning if they would disrupt a worktree or preview. Continue tracker cleanup once the merge is verified.
 
 ```bash
 git fetch origin <base-branch>
@@ -136,7 +156,7 @@ gh issue view <N> --json state -q .state
 
   `<P>` here is the immediate ancestor whose body declared `<base-branch>`. Under the recursive rule (the integration-branch ADR) the chain may be deeper (slice -> feature -> main), but the comment names only the immediate parent because that is the next promotion step the task is waiting on.
 
-- If `CLOSED`: leave it. GitHub's `Closes #<N>` keyword auto-fired (the PR merged to `main`).
+- If GitHub already closed the task on merge, remove any remaining `ready-for-agent` or `in-progress` label. Avoid duplicate comments.
 
 Closing the sub-issue is enough on the parent side: GitHub's native sub-issue rollup on the parent's panel updates implicitly when a child closes. There is no separate parent-side write to perform at this tier.
 
@@ -145,6 +165,8 @@ If no closing reference was found in T2, skip the issue-close step entirely and 
 Then refresh the parent's DAG (best-effort) — see [Refresh the parent's Sub-issue DAG](#refresh-the-parents-sub-issue-dag-best-effort). The task's parent is its body's `**Part of:** #<P>` line; if absent (orphan task), skip.
 
 ### T6. Delete the local feature branch
+
+Only for a verified squashed task, after switching off the branch. First confirm `git rev-parse refs/heads/<head-branch-name>` still equals the merged PR head SHA. Skip if the branch is occupied, has moved or belongs to another worktree.
 
 ```bash
 git branch -D <head-branch-name>
@@ -164,15 +186,11 @@ Defense-in-depth: T3 already guaranteed a clean entry, and `checkout` / `pull --
 
 ### T8. End-of-run output (task tier)
 
-Three-block template per [output-format.md](../../../docs/agents/output-format.md). Outcome line names the task in plain English. Next-step rules:
-
-- If the parent slice/feature has more open task children -> `> Next step: \`/auto-slice #<next>\`. <reason>.`
-- If the closing task was the parent's last open child -> `> Next step: \`/finish #<parent>\`. <reason>.`
-- If the task was orphan -> `Stop.`
+Use [output-format.md](../../../docs/agents/output-format.md). Name the task in plain English and link the PR and issue. For existing siblings, recommend the next eligible action in dependency order. If this was the last child, recommend finishing the parent when ready. Stop for a standalone task.
 
 ### T1d. Defensive close (no open PR)
 
-Routed to from T1 when zero open PRs reference `Closes #<N>`. The skill closes the task on the tracker only; no git operations.
+Routed to from T1 when no matching open or merged PR exists. The skill closes the task on the tracker only; no git operations.
 
 Fetch the task to confirm it's the right shape:
 
@@ -182,7 +200,7 @@ gh issue view <N> --json number,state,title,labels,body
 
 - `state` must be `OPEN`. If `CLOSED`, tell the user the task is already closed and stop; do not touch labels on a closed issue (GitHub preserves them as historical record).
 - The size label was already verified as `size:task` in Step 1; no re-check needed here.
-- If the task is itself a parent with open sub-issues (`gh api repos/{owner}/{repo}/issues/<N>/sub_issues`), refuse: close the children first via `/finish` per child, then re-run.
+- If the task is itself a parent with open sub-issues (`gh api repos/{owner}/{repo}/issues/<N>/sub_issues`), refuse: close the children first individually, then re-run.
 
 Surface the situation to the user and confirm before writing:
 
@@ -190,7 +208,7 @@ Surface the situation to the user and confirm before writing:
 >
 > - The work was absorbed into another PR and the task is no longer needed.
 > - The scope was dropped or no longer relevant.
-> - A PR exists but uses a different keyword (`Fixes`, `Resolves`); search manually if so.
+> - A PR exists without a closing reference. If so, identify it first.
 >
 > Want me to close #<N> defensively? I will strip `ready-for-agent` / `in-progress` and post a close comment. No branches or PRs are touched.
 
@@ -205,7 +223,7 @@ gh issue close <N> --comment "<reason>"
 
 `--remove-label` is no-op-safe; missing labels don't error.
 
-End with the three-block template:
+Refresh any existing parent DAG as in T5 using `node .agents/skills/dag/recolor.mjs <P>` from the repo root. Use the same handoff as T8.
 
 ```
 Closed task #<N> defensively: <task title in plain English>.
@@ -215,19 +233,15 @@ Closed task #<N> defensively: <task title in plain English>.
 > Next step: <derived per the rules below>.
 ```
 
-Next-step rules mirror T8:
-
-- If the parent slice/feature has other open task children -> `> Next step: \`/auto-slice #<next>\`. <reason>.`
-- If this task was the parent's last open child -> `> Next step: \`/finish #<parent>\`. <reason>.`
-- If the task was orphan -> `Stop.`
+Follow the next-step rules in T8.
 
 Derive the parent from the task body's `**Part of:** #<P>` line if present.
 
 ## Promotion flow (slice and feature)
 
-Land a slice's or feature's integration branch on its parent's branch (or `main` for orphans / for features), then close the parent spec and clean up locally. This is the recursive shape from [ADR-0001](../../../docs/adr/0001-issues-branch-from-parent-integration-branch.md) (or the slot it landed in if `0001` was already taken): an issue's working branch is its parent's integration branch, and `main` is the terminal fallback.
+Land the slice or feature on the [nearest parent integration branch](../../../docs/agents/README.md#integration-branches) or `main` for standalone slices and features, then close that spec and clean up locally.
 
-The flow is stateful but presents as a single invocation: it detects whether a promotion PR already exists and whether it has been merged, and resumes from the right step. Re-running is always safe; at worst it is a no-op.
+Detect existing PRs across all states, including previews. Resume existing work without duplicate PRs, comments or closures.
 
 | Closing spec       | Promotion target                       |
 | ------------------ | -------------------------------------- |
@@ -238,19 +252,23 @@ The flow is stateful but presents as a single invocation: it detects whether a p
 
 ### P1. Verify all native sub-issues are closed
 
+A slice normally has one PR and no task issues. Keep checking any existing children, including legacy tasks. For features, verify in-scope slices actually landed on the feature branch. A closed issue alone cannot establish that. On a merged retry, use the recorded PR head from P4 if the source branch is gone.
+
 Partition open children into **blocking** (real scope that must land before promotion) and **deferred** (`cleanup`- or `deferred`-labeled housekeeping — typically out-of-scope findings parked during other work, explicitly future work):
 
 ```bash
 owner_repo=$(gh repo view --json nameWithOwner -q .nameWithOwner)
-open_blocking=$(gh api "repos/${owner_repo}/issues/<N>/sub_issues" \
+open_blocking=$(gh api --paginate "repos/${owner_repo}/issues/<N>/sub_issues" \
   --jq '.[] | select(.state == "open") | select([.labels[].name] | (index("cleanup") or index("deferred")) | not) | "#\(.number) — \(.title)"')
-open_deferred=$(gh api "repos/${owner_repo}/issues/<N>/sub_issues" \
+open_deferred=$(gh api --paginate "repos/${owner_repo}/issues/<N>/sub_issues" \
   --jq '.[] | select(.state == "open") | select([.labels[].name] | (index("cleanup") or index("deferred"))) | "#\(.number) — \(.title)"')
 ```
 
+Check that the deferred list contains only agreed follow-up work. Treat in-scope blockers as blocking even when tagged `cleanup`.
+
 If `open_blocking` is non-empty, stop and tell the user:
 
-> Parent #<N> still has open sub-issues. Close each one via `/finish` (PR-merge or defensive close, picked automatically):
+> Parent #<N> still has open sub-issues. Resolve blocking work in dependency order and finish each PR separately.
 > <list>
 
 Do not force-close children. The user re-engages explicitly per child.
@@ -267,6 +285,10 @@ Read the spec body for the integration-branch declaration:
 
 If absent, refuse: spec has no integration branch declared, so there is nothing to promote.
 
+Run P3 and P4 before fetching the source. A verified merged PR goes straight to P7 even if its remote source was deleted.
+
+For a new or open PR, inspect the declared branch in its own clean worktree. If the branch is occupied or serving a preview, inspect the fetched ref in isolation. Stop on divergence.
+
 ```bash
 git status --porcelain
 git fetch origin <integration-branch>
@@ -282,12 +304,12 @@ For a `size:feature` -> `main`.
 
 For a `size:slice` -> walk the parent chain:
 
-1. Read the slice body for `**Part of:** #<P>` (the parent reference).
-2. If absent -> target is `main` (orphan slice).
+1. Read the slice body for `**Part of:** #<P>` and confirm it against GitHub’s native parent link.
+2. If neither source has a parent, target `main` (orphan slice).
 3. If present, fetch the parent's body and look for `**Integration Branch:**`. If found, target is that branch.
-4. If the parent has no integration branch (it is an initiative, or hand-created without declaration), target is `main`.
+4. If the declared parent branch is missing, resolve the missing declaration first. A feature under an initiative still targets `main`.
 
-Reference implementation:
+For a slice, set `native_parent` to the verified same-repository parent number or `none` only after confirming no native parent. Stop if the lookup fails or the body and native link disagree.
 
 ```bash
 resolve_promotion_target() {
@@ -297,58 +319,69 @@ resolve_promotion_target() {
     echo "main"; return
   fi
   local body
-  body=$(gh issue view "$issue" --json body -q .body)
+  body=$(gh issue view "$issue" --json body -q .body) || return 1
   local part_of
   part_of=$(printf '%s\n' "$body" | grep -oE '^\*\*Part of:\*\* #[0-9]+' | grep -oE '[0-9]+' | head -1)
+  [ "${3:-}" = "${part_of:-none}" ] || return 1
   [ -z "$part_of" ] && { echo "main"; return; }
   local parent_body
-  parent_body=$(gh issue view "$part_of" --json body -q .body)
+  parent_body=$(gh issue view "$part_of" --json body -q .body) || return 1
   local branch
   branch=$(printf '%s\n' "$parent_body" \
     | grep -oE '^\*\*Integration Branch:\*\* `?[^`[:space:]]+' \
     | head -1 \
     | sed -E 's/^\*\*Integration Branch:\*\* `?//; s/`?$//')
   [ -n "$branch" ] && { echo "$branch"; return; }
-  echo "main"
+  return 1  # A linked slice requires a verified parent branch.
 }
 
-promotion_target=$(resolve_promotion_target <N> <size>)
+promotion_target=$(resolve_promotion_target <N> <size> "${native_parent:-}") || exit 1
 ```
 
 Surface `<promotion-target>` to the user before continuing so a misconfigured parent chain is caught early.
 
 ### P4. Detect an existing promotion PR
 
+Look up exact closing references and PR heads across all states. For a feature, include `preview/issue-<F>-<slug>` and the declared integration branch. Stop on conflicting matches, repository or target mismatches. Reuse the existing PR.
+
 ```bash
-gh pr list --base <promotion-target> --head <integration-branch> --state all --json number,state,url,mergedAt
+matches=$(gh api --paginate 'repos/{owner}/{repo}/pulls?state=all&per_page=100' --jq '
+  .[] | select(.head.ref == "<integration-branch>" or (.head.ref | startswith("preview/issue-<N>-"))
+    or ((.body // "") | test("(?i)\\b(close[sd]?|fix(es|ed)?|resolve[sd]?):?\\s+#<N>\\b"))) | .number') || exit 1
+while IFS= read -r pr; do
+  [ -n "$pr" ] || continue
+  gh pr view "$pr" --json number,state,url,mergedAt,mergeCommit,headRefName,headRefOid,baseRefName,baseRefOid,isCrossRepository,isDraft,body || exit 1
+done <<< "$matches"
 ```
 
 Branch on the result:
 
-- **No PR exists** -> continue to P5 (open one).
-- **PR exists, `OPEN`** -> skip to P6 (prompt merge-now-or-review).
+- **No PR exists** -> run P2's branch checks, then P5 (open one).
+- **PR exists, `OPEN`** -> run P2's branch checks, reconcile any feature preview below, then go to P6.
 - **PR exists, `MERGED`** -> skip to P7 (final cleanup).
 - **PR exists, `CLOSED` and not merged** -> unusual. Stop and ask before proceeding.
 
+For an open **feature preview** PR, follow the [branch rules](../../../docs/agents/README.md#integration-branches) on every attempt, even after draft status ends. Reconcile the latest landed feature into the preview, verify every landed slice is represented and retain only intentional integration fixes. Run integration tests on changes. Use the reconciled preview as the PR head in P6 and P7.
+
 ### P5. Open the promotion PR
 
-Build the PR body. Child references are best derived from the merge commits on the integration branch since it was forked off `<promotion-target>`:
+Confirm the branch contains the requested implementation. For a slice describe the actual change and acceptance criteria. For a feature, derive child references from the merge commits since the branch forked off `<promotion-target>`.
 
 ```bash
 git log --merges "origin/${promotion_target}..${integration_branch}" --pretty='format:%s'
 ```
 
-Use those merge-commit subjects to populate the body.
+Use those merge-commit subjects to populate the body. For a standalone change omit the children section and adapt the test plan to the slice.
 
 ```bash
 gh pr create \
   --base <promotion-target> \
   --head <integration-branch> \
   --title "feat: ship #<N> — <spec-title>" \
-  --body "$(cat <<EOF
+  --body "$(cat <<'EOF'
 ## Summary
 
-Promotes integrated work for #<N> from \`<integration-branch>\` to \`<promotion-target>\` as a single deploy.
+Promotes integrated work for #<N> from `<integration-branch>` to `<promotion-target>`.
 
 Closes #<N>
 
@@ -358,9 +391,9 @@ Closes #<N>
 
 ## Test plan
 
-The integration branch was built incrementally via per-child PRs that each carry their own coverage. Recommended verification before merge:
+Verify the combined result before merge, even when the child PRs have their own coverage.
 
-- [ ] Diff \`<integration-branch>\` against \`<promotion-target>\` is the union of all child changes
+- [ ] Diff `<integration-branch>` against `<promotion-target>` covers the agreed scope and any landed child changes
 - [ ] CI on the integration branch is green
 - [ ] Spot-check one or two end-to-end flows that exercise the integrated work
 EOF
@@ -373,26 +406,29 @@ Surface the new PR URL.
 
 ### P6. Prompt merge-now-or-review-first
 
+Apply [Before any merge](#before-any-merge). Show the PR head, target, issue and review outcome. The choice below confirms the reviewed revision.
+
 > Promotion PR is open at `<url>`.
 >
 > Options:
 >   1. **Merge now**. I will run `gh pr merge --merge` and wait for it to land, then continue to final cleanup.
->   2. **Review first**. I will stop here. Re-run `/finish <N>` after you have merged it on GitHub.
+>   2. **Review first**. I will leave the PR open. Resume with the same command after your review or manual merge.
 
 Wait for the user's choice.
 
-- **Merge now:** `gh pr merge <pr-number> --merge`. Wait for completion. If the merge fails (CI red, conflicts, branch protection), surface the error and stop; the user resolves and re-runs.
-- **Review first:** stop. Tell the user the PR URL again and the exact re-invocation: `/finish <N>`.
+- **Merge now:** `gh pr merge <pr-number> --merge --match-head-commit <head-sha>`. Wait for completion. If the merge fails (CI red, conflicts, branch protection), surface the error and stop; the user resolves and re-runs.
+- **Review first** — stop with the PR URL and the exact command to resume, using the current host’s syntax.
 
 After a successful merge-now, continue to P7 in the same invocation.
 
 ### P7. Final cleanup
 
-By this point the promotion PR is merged. Confirm by fetching:
+Verify the PR state is `MERGED` before cleanup. Fetch the target and confirm it includes the PR's merge commit.
 
 ```bash
 git fetch origin <promotion-target>
 git log "origin/${promotion_target}" --oneline -5
+git merge-base --is-ancestor <merge-commit> "origin/${promotion_target}"
 ```
 
 Then:
@@ -405,20 +441,22 @@ Then:
 
    - If `OPEN`: remove the `in-progress` label, then close with a comment:
      ```bash
-     gh issue edit <N> --remove-label "in-progress"
-     gh issue close <N> --comment "Promoted to <promotion-target> via PR #<pr-number>. All sub-issues shipped."
+     gh issue edit <N> --remove-label "ready-for-agent" --remove-label "in-progress"
+     gh issue close <N> --comment "Promoted to <promotion-target> via PR #<pr-number>."
      ```
-   - If already `CLOSED` (the promotion PR's `Closes #<N>` did it on merge, only possible when `<promotion-target>` is the repo default branch): skip.
+   - If GitHub already closed it on merge, strip any remaining active labels without a second close comment.
 
 2. **Switch off the integration branch and delete it locally:**
+
+   Only in the clean PR worktree when the base is free and no running preview would be disrupted. Verify the local branch still matches the merged PR head and is fully included in the target before `-d`. Otherwise skip local cleanup, report why and continue tracker updates.
 
    ```bash
    git checkout <promotion-target>
    git pull --ff-only origin <promotion-target>
-   git branch -d <integration-branch>
+   git branch -d <merged-pr-head-branch>
    ```
 
-   If `git branch -d` refuses, the local integration branch has commits not in `<promotion-target>`. Stop and surface the refusal verbatim; do not retry with `-D`.
+   If `git branch -d` refuses, stop pruning and surface the refusal verbatim. Never retry with `-D`.
 
 3. **Do not delete the remote integration branch.** It stays on origin until a future grace-period sweep.
 
@@ -448,7 +486,7 @@ if [ -n "$gp_num" ]; then
   esac
 
   if [ -n "$marker" ]; then
-    gp_comment_id=$(gh api "repos/${owner_repo}/issues/${gp_num}/comments" \
+    gp_comment_id=$(gh api --paginate "repos/${owner_repo}/issues/${gp_num}/comments" \
       --jq ".[] | select(.body | startswith(\"$marker\")) | .id" | head -1)
 
     if [ -z "$gp_comment_id" ]; then
@@ -469,30 +507,29 @@ fi
 
 Every branch falls through to P9. Closure has already succeeded by the time this block runs; a stale checkbox on the grand-parent is not worth blocking on.
 
-This step is intentionally late in the flow (after the spec is closed and after the local branch is deleted), so a tracker-side hiccup here cannot un-do the closure work.
+Keep parent tracking independent of local branch cleanup so a retained worktree cannot hide a completed feature.
 
 ### P9. End-of-run output (slice / feature tier)
 
-Three-block template. Outcome line carries the moment-of-truth signal:
+Use [output-format.md](../../../docs/agents/output-format.md) to report where the code landed.
 
-- Slice -> "Slice #<N> integrated onto `<feature-slug>` (intermediate; not user-visible yet)." (Or onto `main` for orphan slices.)
-- Feature -> "Feature #<N> shipped to production." (Or the orphan-feature analog.)
+- Slice -> "Slice #<N> integrated into the <feature-title> feature." For a standalone slice, name `main`.
+- Feature -> "Feature #<N> merged to `main`." Leave deployment separate.
 
 Links: promotion PR URL, closed spec URL, parent's ticked row when applicable.
 
 If `open_deferred` (from P1) is non-empty, add a **Deferred work carried forward** line listing those issues — the cleanup/findings this spec spawned that are now promoting un-addressed. They didn't block the ship, but the reader should know they're outstanding:
 
 ```
-> Deferred work carried forward (not blocking, but now in `<promotion-target>` un-addressed): #<N> <title> · ...
->   Run `/triage` on each to size and ready it, then `/auto-slice` before they rot.
+> Deferred work carried forward — #<N> <title> · ...
 ```
 
 Next step:
 
-- Slice whose parent feature still has open sibling slices -> `Stop.` (the user picks the next slice).
-- Slice whose parent feature has zero open children remaining -> `> Next step: \`/finish #<feature>\`. The feature is now ready to ship to production.`
-- Feature whose parent initiative still has open siblings -> `Stop.` with a note that the initiative remains in flight; close it manually when its Definition of done is met.
-- Orphan slice or feature -> `Stop.`.
+- When sibling slices remain, recommend the next eligible slice or open PR in dependency order. Leave the choice to the user.
+- When all required slices have landed, recommend `finish` on the parent feature.
+- Feature whose parent initiative still has open siblings -> note the initiative remains open for manual closure when its Definition of done is met.
+- For completed standalone work, stop.
 
 ## Refresh the parent's Sub-issue DAG (best-effort)
 
@@ -516,7 +553,7 @@ See [the dag skill's recolor section](../dag/SKILL.md#refreshing-colors-only-the
 
 - It does not close initiatives. Initiatives close manually; see [docs/agents/lifecycle-initiative.md](../../../docs/agents/lifecycle-initiative.md).
 - It does not delete the remote integration branch at the slice/feature tier. That is a deliberate later action, possibly a future cleanup-sweep skill.
-- It does not merge child PRs onto the integration branch. That happens incrementally via `/finish` at the task tier.
+- It never merges child PRs as part of finishing a parent. Each merge needs a separate request.
 - It does not roll back a merged promotion. If something goes wrong post-merge, the rollback path is `git revert` on `<promotion-target>` plus the still-present remote integration branch.
 - It does not start the next task. That's `/auto-slice`.
 - It does not override merge style. Task tier is squash; slice/feature tier is merge commit. The shapes carry different audit-trail intent.
@@ -529,31 +566,35 @@ Manual end-to-end checklist: what to run, what to inspect, what "correct" looks 
 ### Task tier: happy path
 
 1. Open a PR for a `size:task` issue (e.g. via `/auto-slice <N>`), get it to clean CI + clean review.
-2. Run `/finish <N>` (or `/finish <PR#>`). Steps T1–T7 should complete: PR squash-merged with `--delete-branch`, base branch fast-forwarded, task issue closed with the "Shipped via #<PR#>" comment, local feature branch force-deleted.
+2. Run `/finish <N>` (or `/finish <PR#>`). Steps T1–T7 should complete: PR squash-merged with `--delete-branch`, base branch fast-forwarded, task issue closed with the "Shipped via #<PR#>" comment, matching disposable task branch pruned when safe.
 3. **Inspect the tracker:** the task issue is `CLOSED`. The `ready-for-agent` and `in-progress` labels are stripped. The parent slice/feature panel reflects the closed sub-issue (via GitHub native rollup).
-4. **Inspect the next-step block:** if siblings remain, recommends `/auto-slice #<next>`; if the task was the last open child, recommends `/finish #<parent>`.
+4. **Inspect the next-step block.** For linked work, show the next eligible sibling or parent in the host’s command syntax.
 
 ### Task tier: defensive close (no open PR)
 
 1. Pre-conditions: a `size:task` `<N>` is `OPEN`, no open PR references `Closes #<N>`. Typical reason: the work was absorbed into another PR, or the scope was dropped.
-2. Run `/finish <N>`. T1 finds zero matching PRs and routes to T1d. The skill surfaces the situation, lists the common reasons, and asks for confirmation before any tracker writes.
+2. Run `/finish <N>`. T1 finds no open or merged match and routes to T1d, even with an abandoned PR. The skill surfaces the situation, lists the common reasons, and asks for confirmation before any tracker writes.
 3. On confirmation, the task is closed with the `ready-for-agent` / `in-progress` labels stripped and a close comment posted (default `"Closed defensively (no PR shipped)."`, or a user-supplied reason verbatim).
 4. **Inspect the tracker:** task is `CLOSED`. No branches were created or deleted.
 5. **Outcome line** reads "Closed task #<N> defensively: <title>." Next-step block follows the same parent-rollup rules as T8.
 
 ### Slice tier: happy path (child of a feature)
 
-1. Pre-conditions: a `size:slice` `<S>` with `**Integration Branch:** slice/issue-<S>-<slug>` and `**Part of:** #<F>` where `<F>` is a `size:feature` declaring its own `**Integration Branch:**`. All of `<S>`'s tasks are closed.
-2. Run `/finish <S>`. Promotion target resolves to `feature/issue-<F>-<slug>` (the feature's branch). Promotion PR opens with `--base feature/issue-<F>-<slug>`. P1–P7 close the slice; P8 silent-skips (features carry no progress-comment marker, so there's nothing to tick).
+1. Pre-conditions: a `size:slice` `<S>` with `**Integration Branch:** slice/issue-<S>-<slug>` and `**Part of:** #<F>` where `<F>` is a `size:feature` declaring its own `**Integration Branch:**`. The slice has one reviewed PR and requires no task issues.
+2. Run `/finish <S>`. Promotion target resolves to `feature/issue-<F>-<slug>` (the feature's branch). Reuse the existing slice PR with `--base feature/issue-<F>-<slug>`. P1–P7 close the slice; P8 silent-skips (features carry no progress-comment marker, so there's nothing to tick).
 3. **Inspect the tracker:** the slice issue is `CLOSED`. The feature panel reflects the closed sub-issue. The feature itself is **not** closed.
-4. **Outcome line** names the slice and the feature in plain English: "Slice #<S> integrated onto the <feature-title> branch (intermediate; not user-visible yet)."
+4. **Outcome line** names the slice and feature in plain English and makes clear that integration is intermediate.
 
-### Feature tier: user-visible production ship
+Repeat with a missing `Part of` line but a native parent, then with an unlanded sibling in the stack. Both must stop before merge.
+
+### Feature tier: merge to main
 
 1. Pre-conditions: a `size:feature` `<F>` with `**Integration Branch:** feature/issue-<F>-<slug>`. All slices closed. `**Part of:** #<I>` references a `size:initiative`. The initiative has a `<!-- progress-comment:initiative -->` comment with a `- [ ] #<F> — <title>` row.
 2. Run `/finish <F>`. Promotion target resolves to `main`. PR opens with `--base main`. P1–P7 close the feature; P8 ticks the initiative's row.
 3. **Inspect the initiative's sticky comment:** the matching row is now `- [x] #<F> — <title>` (only the leading `[ ]` flipped; the title is preserved). Other rows are unchanged.
-4. **Outcome line** carries the moment-of-truth signal: "Feature #<F> shipped to production." Next-step block notes the initiative remains open (manual closure).
+4. **Outcome line** names the merge to `main` and leaves the initiative open for manual closure.
+
+Repeat with an existing preview PR. Confirm it was reconciled and reviewed against the latest target before merging, without creating a second PR. A moved head, failing checks or unresolved review must prevent a merge. On retry after merge with the remote source deleted, verify cleanup resumes without duplicate writes or disturbing another worktree.
 
 ### Initiative tier: refusal
 
@@ -563,6 +604,6 @@ Manual end-to-end checklist: what to run, what to inspect, what "correct" looks 
 ### Missing size label: triage nudge
 
 1. Run `/finish <N>` on an issue with no `size:*` label.
-2. The skill refuses and recommends `/triage <N>` to size the spec before shipping.
+2. The skill refuses and recommends `triage` with the issue number to size the spec before shipping.
 
 If any step surfaces drift, fix the skill in a follow-up rather than the issue; the skill is the source of truth.

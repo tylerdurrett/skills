@@ -1,6 +1,6 @@
 ---
 name: decompose
-description: Decompose any tier-bearing spec into native sub-issues one tier smaller (`size:initiative` to features, `size:feature` to slices, `size:slice` to tasks). Use when the user wants to break a spec down into children for the next loop iteration.
+description: Breaks an initiative into features or a feature into slices on GitHub and automatically reviews and repairs the plan. Use when the user requests decomposition or approves it within auto-feature.
 ---
 
 # Decompose
@@ -11,69 +11,74 @@ Tier-aware decomposition. Reads the input spec's `size:*` label and produces chi
 | ----------------- | --------------------------------------------------------- |
 | `size:initiative` | `size:feature` children                                   |
 | `size:feature`    | `size:slice` children                                     |
-| `size:slice`      | `size:task` children                                      |
+| `size:slice`      | None. Plan implementation steps internally in auto-slice. |
+| `size:task`       | None. If ready, recommend `auto-slice <N>` here.          |
 
-Children land with `size:<child-tier>` + `needs-triage` only. `/triage` handles per-child routing (state label, `needs-grilling` at the initiative→feature boundary, integration-branch declaration for `size:feature` / `size:slice`, sticky progress comment for `size:initiative`).
+Run [triage](../triage/SKILL.md#per-spec-triage) inline for child issues, then [check](../check/SKILL.md) on the parent. Never create task issues to plan a slice.
 
-This skill is the *writer*; the execution driver (e.g. `/auto-slice`) is the *runner*. Integration branches are not created on origin here. They are seeded lazily on first use, walking the parent chain per [ADR-0001](../../../docs/adr/0001-issues-branch-from-parent-integration-branch.md) (or the slot it landed in if `0001` was already taken).
+Declare [integration branches](../../../docs/agents/README.md#integration-branches) during triage. Leave branch creation to the execution driver on first use.
 
 For tracker mechanics see [docs/agents/issue-tracker.md](../../../docs/agents/issue-tracker.md); for label vocabulary see [docs/agents/triage-labels.md](../../../docs/agents/triage-labels.md); for the canonical end-of-run output see [docs/agents/output-format.md](../../../docs/agents/output-format.md).
 
 ## When to use
 
-- A `size:initiative`, `size:feature`, or `size:slice` spec is ready to break down.
+- An aligned `size:initiative` or `size:feature` is ready to break down. After a long discussion or when context is tight, [recommend a fresh session or compaction](../../../docs/agents/output-format.md#sessions) before starting.
 
 ## When NOT to use
 
-- The input is `size:task` (tasks are leaves; run `/auto-slice` instead).
-- The input has no size label (run `/triage` first to size it).
+- For a slice or task, [recommend the next step](../../../docs/agents/output-format.md) for its size and stop.
+- Respect closed work, intentional holds and unresolved blockers. Only reopen a prematurely closed parent when the user requests it.
 
 ## Process
 
 ### 1. Fetch the input spec
 
-Pull the spec via `gh issue view <N> --comments`. Read body, labels, and any comments that update the contract. If the spec is `size:slice`, also check for an agent brief comment on the `ready-for-agent` transition.
+Pull the spec via `gh issue view <N> --json number,title,body,labels,state,comments`. Read body, labels, any agent brief and comments that update the contract.
 
-If the spec has a parent (`**Part of:** #<P>` line near the top of the body), fetch the parent for context (out-of-scope items, Definition of done, surrounding decisions). Don't read sibling children. That's noise.
+If the spec has a parent ([verify the native link and body](../check/SKILL.md#establish-the-baseline-ref-first)), fetch the parent for context (out-of-scope items, Definition of done, surrounding decisions). Don't read sibling children. That's noise.
 
 ### 2. Determine the child tier
 
 Read the input's size label:
 
-- `size:initiative` → produce `size:feature` children
-- `size:feature` → produce `size:slice` children
-- `size:slice` → produce `size:task` children
+- `size:initiative` → produce `size:feature` children covering the definition of done
+- `size:feature` → produce `size:slice` children covering the user stories
 
-If the input has no size label or carries `size:task`, stop and tell the user. Recommend `/triage <N>` or `/auto-slice <N>` respectively.
+If size or bookkeeping is missing, run inline triage and reroute by size. If the planned breakdown yields just one child, revisit the size first.
 
 ### 3. Ground the decomposition
 
 Read `CONTEXT.md` if present and respect ADRs in the touched area. Use the project's domain glossary throughout.
+Inspect linked prototype verdicts and distinguish must-preserve behavior from throwaway details.
 
 Get up to speed on the project's goals, roadmap, and completed work. The children should fulfill the issue's goals and contribute to the broader objectives through thoughtful, well-designed code and polished UI where relevant.
 
-- **`size:feature` and `size:slice` inputs**: explore the codebase using the spec's named modules, types, and packages as entry points. Children should land grounded in real file paths and existing module boundaries.
+- **`size:feature` inputs** — use the named modules, types, and packages to ground slices in real files and module boundaries at the [correct baseline ref](../check/SKILL.md#establish-the-baseline-ref-first).
 - **`size:initiative` inputs**: codebase exploration is optional. Initiatives are outcome-shaped; feature children are still under-specified at this point.
 
 ### 4. Draft the children
 
+On a rerun, [match existing work first](#re-decompose) and propose only the gaps.
+
 Build the per-child plan using these rules:
 
-- **One child per cohesive unit.** Each feature delivers one user-facing capability. Each task fits in one PR.
-- **Prefer fewer, larger slices.** When breaking a feature into slices, keep related work together when it makes one useful end-to-end demo. Split when each part delivers a distinct outcome worth demonstrating on its own. When in doubt, keep the work together.
+- **One child per cohesive unit.** Each feature is a user-facing capability. Each slice is a demoable vertical cut that fits one PR, including tests.
 - **Vertical slices, not horizontal layers.** Each child cuts through every relevant layer (schema, API, UI, tests). Never a "tests only" or "migration only" child unless that's genuinely the whole shippable unit.
 - **Demoable progressions where possible.** Sequence children so each one lands a visible checkpoint. Foundational work (schema, plumbing) goes early; user-visible work follows.
 - **Reordering allowed.** Deviate from any implied sequencing in the input spec if a different order is more demoable or testable.
+- **Prefer fewer, larger slices.** When breaking a feature into slices, keep related work together when it makes one useful end-to-end demo. Split when each part delivers a distinct outcome worth demonstrating on its own. When in doubt, keep the work together.
 
 Use an independent agent to check the draft decomposition and perform an adversarial review against the issue's goals and broader project context. You may also delegate the decomposition itself to an agent. Address substantive findings before presenting the breakdown to the user.
 
 ### 5. Quiz the user
 
+Skip this step if there are no additions. If the user expressly approved autonomous decomposition, including a combined auto-feature run, answer these questions yourself and proceed. Consult the user only on unresolved material decisions. For a design interview, [capture decisions and finalize the same issue](../check/SKILL.md#when-to-ask-the-user) before resuming.
+
 Present the proposed breakdown as a numbered list. For each child show:
 
 - **Title**: short, descriptive.
 - **One-line scope**: what this child ships.
-- **Blocked by**: sibling numbers, only when non-linear.
+- **Blocked by** — list real prerequisites by number.
 
 Ask:
 
@@ -83,13 +88,14 @@ Ask:
 
 Iterate until approved.
 
-### 6. Publish the children
+## Publish children
 
-For each approved child, in dependency order so later children can reference real prior numbers:
+Apply the [re-decomposition rules](#re-decompose) first. For each missing child, work in dependency order so later children can reference real issue numbers.
 
 1. **Write the body** using the [`/to-spec` template for the child tier](../to-spec/SKILL.md#body-templates). Prepend `**Part of:** #<P>` as the first line of the body. That line is the canonical greppable parent anchor.
+   Include the relevant parent decisions, prototype links, and how to verify the result.
 
-2. **Add a `## Blocked by` section** only for non-linear sibling dependencies. List one prerequisite per line as `Blocked by #<N>`. For the natural linear case (each child depends only on the previous), GitHub's sub-issue order is sufficient, so omit the section entirely. Don't write `Blocked by: None`.
+2. **Add a `## Blocked by` section** for real prerequisites, one `Blocked by #<N>` per line. Omit the section if there are none. Preserve native order for older linear decompositions that rely on it.
 
 3. **Create the issue**:
 
@@ -103,9 +109,13 @@ For each approved child, in dependency order so later children can reference rea
 
 4. **Attach as a native sub-issue** of the input spec using the [sub-issue attach helper](#sub-issue-attach-helper) below. The native attach is in addition to the body's `**Part of:**` line, not a replacement. The body link is for human readability; the attach gives GitHub the auto-rollup count.
 
-### 7. Transition the parent's label
+5. **Complete triage inline.** Declare `**Integration Branch:**` directly below `**Part of:**`. Keep `needs-triage` until you verify the saved native attachment, size and both metadata lines. If any check fails, leave the child pending, retain its number for retry and continue with independent siblings. Never mark an unattached child ready.
 
-After all children are published, swap whatever state label the parent carried for `in-progress`:
+   Once verified, replace `needs-triage` with the appropriate state. Use `needs-grilling` for new features unless aligned and for slices with open design decisions. Recommend a prototype where useful. Settled slices get `ready-for-agent`.
+
+### Transition the parent's label
+
+On the first successful attachment, swap the parent's state for `in-progress`. For an [initiative](../../../docs/agents/lifecycle-initiative.md), move each matching candidate to the progress comment once.
 
 ```bash
 gh issue edit <N> \
@@ -115,36 +125,23 @@ gh issue edit <N> \
   --add-label "in-progress"
 ```
 
-`gh issue edit` tolerates removing labels that aren't present, so the call is idempotent. If the parent is closed (re-decompose after a premature auto-close), reopen it first:
+`gh issue edit` tolerates removing labels that aren't present. Verify the saved labels and parent links, including on retries.
 
-```bash
-gh issue reopen <N> --comment "Reopening to extend the decomposition via /decompose."
-```
+## Verify automatically
 
-### 8. Print the end-of-run output
+Run [check](../check/SKILL.md) on the parent, including on reruns. Pass unresolved publishing errors and any unattached issue numbers to avoid duplicates. Return to an approved combined run only after verification succeeds and design decisions are settled.
 
-Follow the three-block template:
-
-```
-Decomposed <tier> #<P> into N <child-tier>s (#<X>–#<Y>).
-
-- https://github.com/<owner>/<repo>/issues/<P>
-- new <child-tier>s: #<X>, #<X+1>, ..., #<Y>
-
-> Next step: `/check #<P>`. Verify the decomposition covers what the spec promised before triaging children. Reach for `/audit #<P>` when the cost of a flawed decomposition is high.
-```
-
-Use plain words for `<tier>` and `<child-tier>` (feature, slice, task). No `size:` prefix in the outcome line. Compress the child list onto one line per the [output format's voice rules](../../../docs/agents/output-format.md#compress-related-artifacts).
+Use [the handoff rules](../../../docs/agents/output-format.md). Name the parent, link the created or repaired issues and summarize blockers. Give one next action appropriate to the result. Leave implementation to the caller.
 
 ## Re-decompose
 
-Running `/decompose` against a spec that already has open children is supported. In Step 6, list existing open children first:
+List existing children in native order, including closed work. Set `parent` to the issue number.
 
 ```bash
-gh issue list --search "parent-issue:<owner>/<repo>#<P> is:open"
+gh api --paginate "repos/{owner}/{repo}/issues/$parent/sub_issues"
 ```
 
-Skip creating any child whose title exactly matches an existing open child. Append new children after the existing ones. Don't modify or close existing children. If the maintainer needs to remove a stale child, they close it manually.
+Match by title and scope. Check for unattached issues with `**Part of:** #<P>` before retrying a failed run. Reuse them and repair missing links or bookkeeping. Preserve shipped work. Append only missing children. Leave substantive corrections to check and stale child closure to the maintainer.
 
 ## Sub-issue attach helper
 
@@ -152,13 +149,11 @@ Reusable procedure for attaching a child issue as a native sub-issue of its pare
 
 ### Call shape
 
-The REST endpoint expects the child's database `id` (numeric, e.g. `4377823883`), not its human-facing `number` (e.g. `72`). Resolve the `id` first, then POST:
+Set `child` and `parent` to issue numbers. Skip verified existing links. The REST endpoint requires the child’s numeric database `id`.
 
 ```bash
-child_id=$(gh api repos/<owner>/<repo>/issues/<child-number> --jq .id)
-
-gh api -X POST repos/<owner>/<repo>/issues/<parent-number>/sub_issues \
-  -F sub_issue_id="$child_id"
+child_id=$(gh api "repos/{owner}/{repo}/issues/$child" --jq .id) &&
+  gh api -X POST "repos/{owner}/{repo}/issues/$parent/sub_issues" -F sub_issue_id="$child_id"
 ```
 
 Two ways this 422s:
@@ -174,21 +169,21 @@ On any non-2xx response (network error, 422, 404, 403, etc.), log a single line:
 [sub-issue attach failed] #<child> → #<parent>: <error>
 ```
 
-and **continue**. Never abort the calling skill on attach failure. The child issue is already published and the relationship can be repaired by hand.
+Continue independent work. The child already exists. Report any unresolved link as incomplete and preserve its number for retry. Leave new lifecycle specs at `needs-triage` until the attachment is verified.
 
 ### One-parent constraint
 
-GitHub enforces one parent per child. Re-attaching an already-attached child returns 422 with a body like `"Issue may not contain duplicate sub-issues and Sub issue may only have one parent"`. Treat that case as "already attached, log and continue" so idempotent re-runs are safe.
+GitHub permits one parent per child. A 422 may indicate an existing link here or a different parent. Verify the actual parent before treating the operation as successful. Never silently reparent or recreate the child.
 
 ## Verification
 
 Manual end-to-end checklist.
 
-1. **Run `/decompose` against a `size:feature` spec.** Children land carrying `size:slice` + `needs-triage`. The parent's state label is swapped for `in-progress`.
-2. **Run `/decompose` against a `size:slice` spec.** Children land carrying `size:task` + `needs-triage`.
+1. **Feature.** Child slices have `size:slice`, branch declarations and the right readiness labels. The parent has `in-progress`. Check runs automatically.
+2. **Slice or task.** No child issues are created. For ready work, recommend `auto-slice` in a fresh session for a slice or here for a task.
 3. **Inspect a child body.** First line is `**Part of:** #<P>` (case-sensitive). Body matches the [`/to-spec` template](../to-spec/SKILL.md#body-templates) for the child tier.
 4. **Native sub-issue panel.** `gh issue view <P>` lists each new child in its Sub-issues panel. Auto-rollup count reflects open/closed state.
-5. **Re-run on the same parent.** Existing children are preserved; new children are appended only.
-6. **Output format.** Three-block template, ending with a `/check <P>` next-step line.
+5. **Re-run on the same parent.** Existing children are preserved; new children are appended only. A failed attachment leaves the same issue pending until a verified retry.
+6. **Output.** Confirm unresolved decisions block implementation and a clean run recommends the natural next step without another triage or review command.
 
 If any step surfaces drift, fix the skill in a follow-up. The skill is the source of truth.

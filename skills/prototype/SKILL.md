@@ -7,6 +7,8 @@ description: Build and archive a throwaway prototype to answer a design question
 
 A prototype is **throwaway code that answers a question**. The question decides the shape.
 
+By default, delegate building, exercising and iterating to subagents. Give each the design question, constraints and relevant guide. Run independent variants in parallel with isolated edits and one integrator. The lead keeps the conversation, reviews the results with the user and captures the verdict. Have workers return brief findings and runnable artifacts.
+
 ## Pick a branch
 
 Identify which question is being answered — from the user's prompt, the surrounding code, or by asking if the user is around:
@@ -43,6 +45,6 @@ When another workflow coordinates the prototype, return this handoff to the call
 
 ## Return to the production workflow
 
-Carry the handoff into `/grill-with-docs` when domain or system decisions remain unresolved; otherwise carry it directly into `/to-spec`. The resulting spec must retain the immutable prototype reference and the must-preserve/not-authoritative distinction instead of compressing the prototype into prose. Continue through `/triage`, then the appropriate execution driver such as `/auto-slice` or `/auto-feature`.
+When running independently, carry the handoff into `/grill-with-docs` if decisions remain open. Once the user confirms the whole plan, carry it into `/to-spec`. The resulting spec must retain the immutable prototype reference and the must-preserve/not-authoritative distinction instead of compressing the prototype into prose. Let to-spec handle triage inline and [recommend the next step](../../../docs/agents/output-format.md) for the size.
 
 Production agents must inspect and, when useful, run the archived winner before planning. Treat it as behavioral and design evidence, not merge-ready code: reimplement the decision under normal production testing and review standards rather than cherry-picking the prototype. Record durable rationale according to [the repository's domain-documentation contract](../../../docs/agents/domain.md).

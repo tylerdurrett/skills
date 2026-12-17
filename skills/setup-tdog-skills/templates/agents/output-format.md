@@ -2,6 +2,8 @@
 
 What every workflow skill prints to the user when its run is complete. The format is deliberately tight and consistent so the maintainer can pick up the next step without re-reading prose.
 
+Use the syntax for the current host in **every** command recommendation, including examples copied from skills. Give Codex users `@decompose 42` and Claude users `/decompose 42`. Preserve the issue or PR number and requested scope. If the host is unknown, use the skill name in prose.
+
 ## The three-block template
 
 When a skill produces a durable artifact (a new issue, a posted comment, an opened PR, a body edit, a label transition, a branch push), end the run with three blocks in this order:
@@ -12,7 +14,7 @@ When a skill produces a durable artifact (a new issue, a posted comment, an open
 - <durable artifact URL or ref>
 - <additional artifact, if any>
 
-> Next step: `/<skill> [args]`. <one-sentence reason>.
+> Next step: `<host-prefix><skill> [args]`. <one-sentence reason>.
 ```
 
 ### Block 1: outcome
@@ -48,12 +50,12 @@ Concrete URLs over prose pointers. The reader should be able to click through wi
 
 ### Block 3: next step
 
-A single quoted line. One skill command, one-sentence reason. The skill named here should be the natural next move in the workflow loop.
+A single quoted line. Recommend one action and give a one-sentence reason. Use a command when a skill is appropriate.
 
 Format:
 
 ```
-> Next step: `/<skill> [args]`. <one-sentence reason>.
+> Next step: `<host-prefix><skill> [args]`. <one-sentence reason>.
 ```
 
 If the skill genuinely terminates the chain (no follow-up applies), omit the block and write `Stop.` on its own line. Don't pad with filler recommendations.
@@ -63,12 +65,42 @@ If the skill genuinely terminates the chain (no follow-up applies), omit the blo
 These skills' entire output IS the report. They don't follow the three-block shape:
 
 - **`/triage`** in conversational mode (e.g. "show what needs attention"): prose-driven survey, ends with a recommendation embedded in the body.
-- **`/grill-with-docs`**: interview format, ends when control returns to the user. No canonical wrap-up line.
-- **`/check`**: terminal `## Findings` block is the structured artifact `/audit` parses. The conversational lead-up is the report; the Findings block is the contract.
+- Interviews stay conversational while decisions are being captured. After confirmed alignment, to-spec gives the handoff.
 
-`/audit` follows the three-block template — its durable artifacts (edited specs, new children, comments on sibling or parent specs) belong in the links block, with the outcome line summarising the run and the next-step line pointing at the natural next move.
+Nested skills return to the lead for a single handoff. Include edited issues and substantive repairs in the report. During an approved combined run, announce the next action and continue unless a decision is needed.
 
 Every other skill in the workflow loop follows the three-block template.
+
+## Next step
+
+Use current state, including comments, dependencies and open PRs. If asked “what next?”, inspect the named work or use the read-only triage survey when no target is known.
+
+| Current state | Recommend |
+| --- | --- |
+| Missing information, product decision or prototype verdict | Name the blocker. Resolve it with the user before building. |
+| Aligned initiative or feature with no breakdown or only a partial one | `decompose` to complete and verify the plan |
+| Existing plan with missing or stale verification | `check` to review and repair it |
+| Initiative with features | Align or decompose the next unblocked feature. Check the outcome with the user when complete. |
+| Verified feature with ready slices | `auto-feature` in a fresh session |
+| Ready slice | `auto-slice` in a fresh session |
+| Ready task | `auto-slice` in this session with one implementation agent |
+| Open PR | Resolve substantive findings first. When ready, suggest `finish` on the next eligible PR in dependency order. |
+| Landed work | Name the next unblocked item or parent ready to finish. Omit a recommendation if done. |
+
+## Sessions
+
+- Keep alignment, prototyping and spec capture together. Save decisions and links before any handoff.
+- Before decomposition, consider remaining context when visible. After a long discussion or when room is tight, recommend a fresh session or compaction **before** starting. Never invent token counts.
+- When running auto-slice directly, strongly recommend a fresh session for a slice. Tasks can stay here.
+- For auto-feature in an existing conversation, stop before changes. Give the fresh-session command and wait for an explicit override to continue here. A new session starting with the command or an approved combined run needs no further restart.
+
+## Local preview
+
+At the end of auto-slice or auto-feature, serve the final code from its own worktree. For a feature or subset, serve the integrated result once. Reuse a server only if it serves that worktree and revision. Leave other sessions undisturbed.
+
+Use the project’s local setup. Choose a free port and match any local auth settings to the actual origin.
+
+Verify the relevant flow at the actual address, leave the server running and give a clickable localhost URL with one concrete thing to try. Never deploy for a preview. If unavailable or the change has no web surface, explain why and give a specific local test or start command instead.
 
 ## Voice rules
 
@@ -106,31 +138,31 @@ If the run produced five tiny things in the same bucket, write one line summariz
 ### A `/decompose` run on a feature
 
 ```
-Decomposed feature #82 into 4 slices (#83–#86), declared the feature integration branch.
+Decomposed and verified feature #82 as four slices (#83–#86).
 
 - https://github.com/<owner>/<repo>/issues/82
 - branch declared: feature/issue-82-csv-export
 - new slices: #83, #84, #85, #86
 
-> Next step: `/triage #83`. First slice still needs sizing and a brief.
+> Start a fresh session with `@auto-feature 82` to implement the four verified slices.
 ```
 
-### A `/finish` run at the task tier
+### A `/finish` run at the slice tier
 
 ```
-Shipped task #143 via PR #144. The export-pipeline slice now has 3 of 4 tasks landed.
+Integrated the third of four export slices via PR #144.
 
 - https://github.com/<owner>/<repo>/pull/144
-- on branch: slice/issue-83-export-pipeline
-- task issue closed: #143
+- on branch: feature/issue-82-csv-export
+- slice issue closed: #85
 
-> Next step: `/auto-slice #145`. Last open task on the same slice.
+> Use `/finish 86` to review and land the last slice PR.
 ```
 
 ### A `/finish` run at the feature tier
 
 ```
-Feature #82 shipped to production. Bulk CSV export is live.
+Feature #82 landed on main. Bulk CSV export is ready for deployment.
 
 - https://github.com/<owner>/<repo>/pull/210 (promotion PR)
 - feature issue closed: #82
@@ -139,7 +171,7 @@ Feature #82 shipped to production. Bulk CSV export is live.
 Stop.
 ```
 
-The outcome line carries the moment-of-truth: "shipped to production" for feature-tier ships, "integrated onto the <feature> branch (intermediate; not user-visible yet)" for slice-tier ships.
+Name where the work landed. Distinguish a slice integrated on the feature branch, a feature landed on main and a verified production deployment.
 
 ## Anti-patterns
 
@@ -148,4 +180,4 @@ The outcome line carries the moment-of-truth: "shipped to production" for featur
 - Listing what the skill did NOT do. The user knows.
 - Mixing the next-step recommendation into the outcome line. Keep block 3 separate.
 - Hard-coded next steps that don't match the run's actual state ("now run /finish #<feature>" when no feature is ready to ship).
-- Recommending a skill outside the lifecycle loop (e.g. `/diagnose`, `/improve-codebase-architecture`) as the "next step." Those are reached for directly by the maintainer, never as a workflow handoff.
+- Recommending unrelated tools like `/diagnose` or `/improve-codebase-architecture` where a workflow handoff is needed.

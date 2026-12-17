@@ -6,7 +6,7 @@ For label semantics, see [triage-labels.md](triage-labels.md). For tracker mecha
 
 ## What an initiative is
 
-A `size:initiative` GitHub issue is a parent spec that groups related features under a shared outcome. Each initiative's body is its own goal/purpose document; its sub-issues are the features that contribute to that purpose. Initiatives are captured via `/to-spec` from conversation context, then sized as `size:initiative` at triage.
+A `size:initiative` GitHub issue is a parent spec that groups related features under a shared outcome. Each initiative's body is its own goal/purpose document; its sub-issues are the features that contribute to that purpose. Initiatives are captured via `/to-spec` from conversation context and sized with inline triage.
 
 Initiatives sit one level above features in the planning hierarchy:
 
@@ -14,8 +14,7 @@ Initiatives sit one level above features in the planning hierarchy:
 initiative (size:initiative GitHub issue)
   └── feature (size:feature GitHub issue)
        └── slice (size:slice GitHub issue)
-            └── task (size:task GitHub issue)
-                 └── PR
+            └── PR
 ```
 
 Concurrent initiatives are normal. Two unrelated bodies of work (e.g. a billing-rewrite initiative and a docs-system initiative) can run in parallel without conflict; they share no state.
@@ -26,14 +25,14 @@ Initiatives use the `in-progress` lifecycle label and a closed terminal state. T
 
 | State              | Set by                              | Meaning                                                                                                  |
 | ------------------ | ----------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| `needs-triage`     | `/to-spec` (publish)                | Initiative was just published. Awaits `/triage`'s bookkeeping pass to seed the sticky progress comment.  |
+| `needs-triage`     | `/to-spec` (publish)                | Raw issue or interrupted capture. Inline triage seeds the sticky progress comment.  |
 | *(no state label)* | `/triage` (after bookkeeping)       | Initiative is fully functional and ready to accept materialization. Sized, sticky comment seeded.        |
 | `in-progress`      | `/decompose` (first child feature)  | First child feature has been attached. Decomposition has begun.                                          |
 | *(closed)*         | maintainer (manual)                 | Initiative's purpose is met. The user closes the issue by hand.                                          |
 
 Transitions:
 
-- `needs-triage` → `(no state label)` happens when `/triage` runs its bookkeeping pass against the freshly-published initiative (seeds the sticky progress comment, confirms the size, clears the label).
+- `needs-triage` → `(no state label)` happens when `/to-spec` runs triage inline (seeds the sticky progress comment, confirms the size, clears the label).
 - `(no state label)` → `in-progress` happens automatically the first time a feature is materialized into the initiative via `/decompose <I>` or via `/to-spec` against a conversation that names the initiative as parent.
 - `in-progress` → closed is a deliberately manual step. There is no "all child features closed → close initiative" automation; see [Manual closure](#manual-closure) below.
 - An initiative can sit in the no-state-label phase indefinitely. While the body's Candidate features section may evolve in that state, the lifecycle label only flips when a real linked feature appears.
@@ -42,7 +41,7 @@ Transitions:
 
 Initiatives have **no integration branch**. Feature integration branches (`feature/issue-<F>-<slug>`) remain the integration unit one level down; initiatives span too long for a single integration branch to be useful. `/to-spec` does not write an `**Integration Branch:**` field into an initiative-sized spec, and downstream skills do not look for one.
 
-This is the load-bearing difference between initiatives and features as parent specs. Each feature under an initiative still gets its own integration branch the normal way (declared by `/decompose` when the feature is first decomposed into slices); those are independent of the initiative.
+This is the load-bearing difference between initiatives and features as parent specs. Each feature under an initiative still gets its own integration branch the normal way (declared during inline triage); those are independent of the initiative.
 
 ## The `<!-- progress-comment:initiative -->` marker
 
@@ -77,7 +76,7 @@ Initiative authoring is deliberately two-phase. This is the load-bearing pattern
 - Candidate features is a one-line bullet list, no issue links: sketches of features the author imagines will exist.
 - `size:initiative` and `needs-triage` labels.
 
-`/triage` then runs the bookkeeping pass: it confirms the size, seeds the sticky `<!-- progress-comment:initiative -->` comment with the placeholder line, and clears `needs-triage`. At that point the initiative is fully functional on the tracker, has zero linked features, and is ready to accept materialization. The Candidate features section is enough to have a real conversation about whether the initiative is shaped right.
+`/to-spec` then runs triage inline. In the same session, it confirms the size, verifies the outcome, seeds the sticky `<!-- progress-comment:initiative -->` comment with the placeholder line, and clears `needs-triage`. At that point the initiative is fully functional on the tracker, has zero linked features, and is ready to accept materialization. The Candidate features section is enough to have a real conversation about whether the initiative is shaped right.
 
 **Phase 2, materialization.** As each candidate becomes a real feature via `/to-spec` (with an inferred or recommended initiative parent) or via `/decompose <I>`:
 
@@ -119,7 +118,7 @@ This is the same discipline the feature ecosystem applies one level down (`/fini
 
 | Skill              | Touches the initiative by…                                                                                  |
 | ------------------ | ----------------------------------------------------------------------------------------------------------- |
-| `/to-spec`         | Publishes the initiative with `size:initiative` + `needs-triage`, infers and attaches a parent if the conversation supplies one, prints the URL plus a one-line nudge pointing at `/triage` as the recommended next step. |
+| `/to-spec`         | Publishes or updates the initiative with inline triage, links the spec and recommends explicit decomposition when ready. |
 | `/triage`          | Verifies `size:initiative` (may change it), seeds the sticky progress comment, clears `needs-triage`, applies the next state label, may apply `needs-grilling` when the spec was synthesized rather than grilled. Does not recommend `ready-for-agent`. |
 | `/decompose <I>`   | Materializes child features under the initiative. Removes matching candidate bullets from the body, adds rows to the sticky comment, flips to `in-progress` on first attach. |
 | `/finish` (feature)  | Ticks the matching `- [ ] #<F>` row in the parent initiative's sticky comment when a child feature closes.  |
