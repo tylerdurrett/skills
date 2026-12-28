@@ -5,6 +5,10 @@ description: Create new agent skills with proper structure, progressive disclosu
 
 # Writing Skills
 
+When updating a skill, read the original first. Identify which steps the request affects and leave unrelated workflows intact.
+
+Every instruction uses agent context. Explain roles, steps and handoffs concisely. Trust the agent to handle unusual cases. Keep scripts small and focused on repeatable operations.
+
 ## Process
 
 1. **Gather requirements** - ask user about:

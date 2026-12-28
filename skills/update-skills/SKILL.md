@@ -46,7 +46,9 @@ git -C <library> log --oneline --find-object=$(git hash-object <consumer-file>) 
 - **No hit** — search the consumer file's earlier blobs for the newest blob also present in the library file's history. Use that shared blob as the three-way base.
 - **No shared base** — compare the actual behavior and relevant library commits. Treat this as unverified ancestry, not as a conflict by itself.
 
-Resolve based on behavior:
+Retain private adaptations identified in the project’s working notes, including their templates and host wiring. Exclude them from backport suggestions.
+
+Resolve other changes based on behavior.
 
 - If only the library changed, pull it.
 - If only the consumer changed, keep it and report a `/backport-skill` candidate.

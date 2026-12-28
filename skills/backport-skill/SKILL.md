@@ -40,7 +40,7 @@ If the consumer repo mirrors `.agents/skills/` into `.claude/skills/` via symlin
 
 ## Procedure
 
-1. Identify the change to port (the commit or working-tree diff in the consumer repo).
+1. Identify the change to port (the commit or working-tree diff in the consumer repo). Exclude private adaptations identified in the project’s working notes.
 2. Resolve and verify the library checkout (above).
 3. **Don't assume the two files are byte-identical.** Before applying, confirm the target's pre-change content matches what you edited in the consumer — grep the anchors / surrounding lines in the library file. If it has drifted, stop and reconcile by hand; do not blind-apply the same edits.
 4. Apply the same edit to the mapped library file.
