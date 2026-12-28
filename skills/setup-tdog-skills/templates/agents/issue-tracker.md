@@ -25,7 +25,7 @@ Run `gh issue view <number> --comments`.
 
 ## Sub-issues
 
-GitHub supports native sub-issue links between a parent issue and its children. When a skill creates an issue that has a parent (any larger-sized spec on the tracker), it attaches the child as a native sub-issue of the parent so:
+Attach issues to confirmed parents as native GitHub sub-issues. A [roadmap](README.md#roadmaps) can be the parent of a spec of any size.
 
 - The parent's **Sub-issues** panel renders the child.
 - The parent's auto-rollup count reflects open/closed state across children.
@@ -53,7 +53,7 @@ A skill that creates a top-level spec from a freeform conversation that doesn't 
 
 ## Wayfinding operations
 
-Used only by `/wayfinder`. A map is one `wayfinder:map` issue; its tickets are native sub-issues carrying exactly one of `wayfinder:research`, `wayfinder:prototype`, `wayfinder:grilling`, or `wayfinder:task`. Do not add `size:*`, state-axis, or `in-progress` labels to these artifacts.
+A map is one `wayfinder:map` issue. Its tickets are native sub-issues carrying exactly one of `wayfinder:research`, `wayfinder:prototype`, `wayfinder:grilling`, or `wayfinder:task`. Do not add `size:*`, state-axis, or `in-progress` labels to these artifacts.
 
 ### Create and order
 
@@ -75,37 +75,33 @@ Used only by `/wayfinder`. A map is one `wayfinder:map` issue; its tickets are n
 
    Reorder when needed with `PATCH .../sub_issues/priority`, passing the ticket's database `sub_issue_id` and either `before_id` or `after_id`.
 
-### Find and claim the frontier
+### Read and save the discussion
 
-The frontier is the map's open children with no open blockers or active claim token. Assignment is the coarse UI signal; claim-token comments are the concurrency authority. Walk native sub-issues in their returned order. For each candidate, inspect assignees/comments and:
+Verify `gh repo view --json nameWithOwner --jq .nameWithOwner` resolves to `<owner>/<repo>`, including any `GH_REPO` override. Identify the signed-in user with `gh api user --jq .login`. From this repo root run `node .agents/skills/wayfinder/scripts/discussion.mjs` with one command below. The helper uses the current `gh` repository.
 
-```bash
-gh api --paginate \
-  repos/<owner>/<repo>/issues/<ticket-number>/dependencies/blocked_by \
-  --jq '[.[] | select(.state == "open")] | length'
-```
+| Command | Result |
+| --- | --- |
+| `maps` | Open map candidates. Inspect the issue bodies and native children for context. |
+| `history N [PAGE]` | Issue body, state, active claims, revision and linked comments. Defaults to the latest page. Page 1 is oldest. |
+| `save N REV < draft.md` | Append a dated exchange against the revision you read. |
+| `update-map N REV [TOKEN] < map.md` | Save the complete merged map body against that revision. Only a publisher supplies a token. |
 
-The first qualifying child is next. Any qualifying children may run concurrently, but every session must claim before work:
+Interview without claims. Keep topics with their owner. Assign another person only for an authorized [handoff](../../.agents/skills/wayfinder/SKILL.md#hand-off-and-continue). Verify the linked request even on older tickets. Check open blockers with `gh api --paginate "repos/<owner>/<repo>/issues/<N>/dependencies/blocked_by"`. Work in native order among eligible topics.
 
-```bash
-claim_token=$(uuidgen) # any fresh opaque high-entropy token
-gh issue edit <ticket-number> --add-assignee "@me"
-gh issue comment <ticket-number> --body "<!-- wayfinder-claim:$claim_token -->"
-```
+Refresh the map and topic before writing. Yield to an active claim on either. Use the target's `history` revision. The helper checks its body, state and full discussion before and after writing. Keep answers on the topic so overlapping map edits can be reconstructed. On a change, reread, merge contributions and surface disagreements before proceeding.
 
-Immediately re-read all claim/release marker comments in creation order. A token is active when no later `<!-- wayfinder-release:<token> -->` exists; the earliest active claim wins. If yours loses, post `<!-- wayfinder-release:<your-token> -->`, leave the shared assignee untouched, and exit or choose another ticket. Only the winning token may start work.
+Before and after creating a topic, check native children and unattached issues linking back to the map. If two sessions created the same topic, keep the earliest, preserve and link both histories and reconcile assignments and dependencies before retiring the duplicate.
 
-### Recover stale claims
+### Publish a spec
 
-Do not steal an active token. Treat one as stale only after checking ticket comments/timeline, linked branch or artifact activity, and live agent coordination. If the map's Notes defines a timeout, honor it; otherwise ask the maintainer or prior claimant to confirm abandonment. Post a recovery explanation plus `<!-- wayfinder-release:<stale-token> -->`, then run the normal claim protocol. Remove an assignee only when no active claim token still depends on that login.
+Only the spec publisher runs `claim N TOKEN` on the map with a fresh `uuidgen` token. Reuse it only on retry. Verify the first active claim belongs to this login and token. Recheck the full agreement after winning. Run `release N TOKEN "OUTCOME"` with the resulting spec link or reason for stopping, including on interruption.
 
-### Resolve
+Publication status comments carry the same markers as older interviews. The earliest unreleased claim wins. A delayed duplicate cannot revive a released claim. Keep existing markers intact.
 
-The `/wayfinder` coordinator is the sole owner of tracker writes. Workers return results; the coordinator:
+For a stale claim, including an older ticket claim, check comments, timeline, linked artifacts and live agent activity. Never take over live work. Honor the timeout in the map’s notes or, if absent, obtain confirmation of abandonment from the prior claimant or maintainer. Release with an explanation before resuming.
 
-1. Posts the full answer as a resolution comment.
-2. Posts `<!-- wayfinder-release:<winning-token> -->` and closes the ticket.
-3. Appends one linked gist to the map's `## Decisions so far`.
-4. Creates and wires newly visible tickets, and clears graduated fog.
+### Recover writes
 
-A prototype ticket stays open until the human records a verdict. Research workers never edit issues or the map. When the map is complete, `/to-spec` creates the sized spec and links it to the map in both directions; the spec is never attached as a native child because GitHub permits only one native parent and that relationship is reserved for the spec hierarchy.
+Reread before editing shared issues, merge other contributions and verify each result. After interruption or a stale revision, inspect the actual issues, comments and links before retrying. Repair only missing steps. Keep unsynced changes in a private local draft and report them as pending until verified.
+
+After an uncertain save, check history for delayed writes before and after retrying. Retry with the original revision and identical dated draft by the same author. If the helper reports a saved link, use it without reposting. If copies appear, count the earliest once and link the duplicates without deleting history.

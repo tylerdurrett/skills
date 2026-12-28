@@ -10,6 +10,7 @@ Scaffold the per-repo configuration the tdog engineering skill set assumes:
 
 - **Issue tracker** — where specs (initiatives, features, slices, tasks) live. tdog currently supports GitHub only; the workflow skills shell out to `gh issue *`. Other backends (local markdown, Linear, Jira, GitLab) are not supported today and would require adapter work in the consumer skills first.
 - **Triage labels** — the strings used for the canonical state vocabulary, including the `cleanup` category for out-of-scope housekeeping.
+- **Interview storage** — whether the conversation lives on GitHub or stays local through alignment.
 - **Domain docs** — where `CONTEXT.md` and ADRs live, and the consumer rules for reading them.
 
 Plus the fixed-shape documents that every workflow skill grep's against (not user-configurable), and the integration-branch ADR (referenced by `/triage`, `/decompose`, and `/finish`; numbered 0001 by default, bumped to the next free slot if the repo already has ADRs occupying it).
@@ -49,7 +50,7 @@ Summarise what's present and what's missing in two or three lines.
 - If `gh repo view --json nameWithOwner` succeeded in step 1 and the user is happy with GitHub Issues for specs, proceed.
 - If `gh` isn't installed, or the remote isn't GitHub, or the user wants a different backend, **stop**. Tell them the setup currently only supports GitHub, ask whether they'd like to keep going (and configure GitHub) or wait for adapter support. Don't write anything if they wait.
 
-Once the GitHub backend is confirmed, walk the user through the two remaining decisions **one at a time** — present a section, get the user's answer, then move to the next. Don't dump both at once.
+Walk through the remaining decisions **one at a time**. Preserve existing choices on reruns unless the user asks to change them.
 
 Each section starts with a short explainer (what it is, why these skills need it, what changes if they pick differently). Then show the choices and the default.
 
@@ -93,14 +94,15 @@ gh label create size:initiative  --color BFD4F2 --description "Multi-feature eff
 gh label create size:feature     --color BFD4F2 --description "Multi-slice feature" 2>/dev/null
 gh label create size:slice       --color BFD4F2 --description "One demoable change in one PR" 2>/dev/null
 gh label create size:task        --color BFD4F2 --description "A small self-contained change" 2>/dev/null
-gh label create wayfinder:map       --color 5319E7 --description "Multi-session decision map; outside spec lifecycle" 2>/dev/null
+gh label create roadmap             --color 0075CA --description "Optional grouping for ideas and specs of any size"
+gh label create wayfinder:map       --color 5319E7 --description "Project interview outside spec lifecycle" 2>/dev/null
 gh label create wayfinder:research  --color C2E0C6 --description "Wayfinder primary-source research ticket" 2>/dev/null
 gh label create wayfinder:grilling  --color D4C5F9 --description "Wayfinder human decision session" 2>/dev/null
 gh label create wayfinder:prototype --color F9D0C4 --description "Wayfinder prototype awaiting a human verdict" 2>/dev/null
 gh label create wayfinder:task      --color CFD3D7 --description "Wayfinder prerequisite action" 2>/dev/null
 ```
 
-`gh label create` 422's on duplicates; `2>/dev/null` keeps the run idempotent. If the user picked custom state-label strings, substitute only those in the call before running; the size and Wayfinder label strings stay fixed.
+`gh label create` 422's on duplicates; `2>/dev/null` keeps the run idempotent. If the user picked custom state-label strings, substitute only those in the call before running; the size, roadmap and Wayfinder label strings stay fixed.
 
 #### Section B — Domain docs
 
@@ -112,6 +114,14 @@ Confirm the layout:
 - **Multi-context** — `CONTEXT-MAP.md` at the root pointing to per-package `CONTEXT.md` files. Typically a monorepo with distinct package vocabularies.
 
 The template at [domain.md](./templates/agents/domain.md) defaults to single-context with a graduation note. For multi-context, edit the file in step 3 to enumerate the per-package layout.
+
+#### Section C — Interview storage
+
+Read `docs/agents/README.md` and any project guidance first. Preserve the recorded choice on reruns. If missing, ask once for the repo and fill in [Project interviews](templates/agents/README.md#project-interviews).
+
+> Where should project interviews be saved? I recommend **GitHub** so you can resume across sessions and machines. Every interview gets a Wayfinder map and topic issues. Anyone who can read issues can see the questions and answers. **Local** keeps drafts on this machine until you confirm the final spec. You can always say “keep this private” to prevent publication.
+
+Record `GitHub` or `Local` in the generated overview. For GitHub verify the target repo and run `node .agents/skills/wayfinder/scripts/discussion.mjs maps` read-only to check Wayfinder, Node.js and authenticated `gh`. If unavailable, report what is missing. Never switch settings silently. Both choices default to solo. Don’t ask about collaborators or look them up. Preserve any existing collaboration instructions.
 
 #### What the user does NOT pick
 
@@ -129,7 +139,8 @@ Show the user a draft of:
 
 - The `## Agent skills` block to add to whichever of `CLAUDE.md` / `AGENTS.md` is being edited.
 - The contents of `docs/agents/issue-tracker.md`, `docs/agents/triage-labels.md`, `docs/agents/domain.md`.
-- A note that `docs/agents/README.md`, `docs/agents/output-format.md`, `docs/agents/review.md`, `docs/agents/lifecycle-initiative.md`, and `docs/adr/NNNN-issues-branch-from-parent-integration-branch.md` (where `NNNN` is `0001` or the next free slot) will be written verbatim from the templates with `<owner>/<repo>` substituted.
+- The selected interview storage setting for `docs/agents/README.md`.
+- A note that `docs/agents/output-format.md`, `docs/agents/review.md`, `docs/agents/lifecycle-initiative.md`, and `docs/adr/NNNN-issues-branch-from-parent-integration-branch.md` (where `NNNN` is `0001` or the next free slot) will be written verbatim from the templates with `<owner>/<repo>` substituted.
 
 Let them edit before writing. If they push back on something fixed (e.g. "do we really need lifecycle-initiative.md?"), the answer is yes — the workflow skills link to it by path and the link will 404 without it. Surface the reason and move on.
 
@@ -153,29 +164,29 @@ This is the literal `<owner>/<repo>` string the templates will be rewritten with
 
 Never create the other when one already exists.
 
-If an `## Agent skills` block already exists in the chosen file, update its contents in-place rather than appending. Don't overwrite user edits to surrounding sections.
+If an `## Agent skills` block already exists in the chosen file, update its contents in-place rather than appending. Keep existing project guidance, including interview routing and links to local collaboration defaults.
 
 #### 4c. Write the `## Agent skills` block
 
-Keep this block minimal. The chosen memory file (`CLAUDE.md` / `AGENTS.md`) loads into **every** agent session, so cost-per-token is highest here. Everything the block could spell out — the label vocabulary, the integration-branch rule, the domain layout, the initiative lifecycle, the output format — is already written once in `docs/agents/*` and restated in `docs/agents/README.md`, and every consuming skill (`/triage`, `/finish`, `/decompose`, `/check`, `/review-pr`, `/to-spec`) links the relevant `docs/agents/*` doc and the ADR directly by relative path. An in-file copy is pure duplication that drifts. The block's only job is to point a fresh agent at the README and name the tracker.
-
-Default to the bare pointer:
+Keep this block minimal because it loads into every session. Link to workflow details and name the tracker.
 
 ```markdown
 ## Agent skills
 
-This repo uses the tdog engineering skill set; its conventions live under [docs/agents/](docs/agents/) — read [docs/agents/README.md](docs/agents/README.md) first. Specs are GitHub issues on `<owner>/<repo>`.
+Read [docs/agents/README.md](docs/agents/README.md) before using the engineering workflow. Specs are GitHub issues on `<owner>/<repo>`.
+
+For project planning use [grill-with-docs](.agents/skills/grill-with-docs/SKILL.md) with the [interview settings](docs/agents/README.md#project-interviews). Handle [roadmaps](docs/agents/README.md#roadmaps) directly.
 ```
 
-Substitute `<owner>/<repo>` with the resolved value. The Section A / B answers don't change the block — they're recorded in `docs/agents/triage-labels.md` and `docs/agents/domain.md`, which the README and skills already reach. Only expand the block beyond this pointer if the user explicitly asks for a fuller in-file summary; otherwise the bare version is correct for both `CLAUDE.md` and `AGENTS.md`.
+Substitute the verified repository name. Keep the settings in the overview. Link any project-specific rules from there and preserve them on reruns.
 
 #### 4d. Write the docs
 
-For each path, copy the template verbatim, then run a literal substitution `<owner>/<repo>` → `$NAME_WITH_OWNER` across the file content before writing. Templates live at `skills/setup-tdog-skills/templates/`; the destinations are inside the user's repo.
+Copy each template, substitute `$NAME_WITH_OWNER` for `<owner>/<repo>` and apply the choices below before writing. Templates live at `skills/setup-tdog-skills/templates/`; the destinations are inside the user's repo.
 
 | Destination                                       | Source template                                                 | Notes |
 | ------------------------------------------------- | --------------------------------------------------------------- | ----- |
-| `docs/agents/README.md`                           | `templates/agents/README.md`                                    | verbatim |
+| `docs/agents/README.md`                           | `templates/agents/README.md`                                    | replace `<interview-storage>` with the Section C choice |
 | `docs/agents/issue-tracker.md`                    | `templates/agents/issue-tracker.md`                             | verbatim (GitHub backend; the only one supported today) |
 | `docs/agents/triage-labels.md`                    | `templates/agents/triage-labels.md`                             | apply any Section A label remap to the "What replaced what" table |
 | `docs/agents/output-format.md`                    | `templates/agents/output-format.md`                             | verbatim |
@@ -191,7 +202,7 @@ If `docs/agents/` or `docs/adr/` don't exist yet, create them. Idempotency rule:
 Quick sweep before declaring done:
 
 ```bash
-grep -rn "<owner>/<repo>" docs/agents docs/adr 2>/dev/null
+grep -rnE "<owner>/<repo>|<interview-storage>" docs/agents docs/adr 2>/dev/null
 ```
 
 Should return zero hits. If anything remains, the substitution missed it; fix and re-run.
@@ -201,7 +212,7 @@ Should return zero hits. If anything remains, the substitution missed it; fix an
 Tell the user the setup is complete. List the files that were written (or updated). Mention:
 
 - They can edit `docs/agents/*.md` directly later — the workflow skills read those files at runtime; changes take effect immediately.
-- Re-running `/setup-tdog-skills` is only necessary if they want to restart from scratch or pick up a future revision of the templates.
+- Report the interview setting. Point to the generated overview to change it later.
 - Recommend a backlog survey for an active repo or invite the user to talk through a first idea. Use the host’s command prefix.
 
 End-of-run output per [docs/agents/output-format.md](./templates/agents/output-format.md) (this skill produces durable artifacts, so the three-block template applies):
@@ -222,9 +233,9 @@ After a fresh run in a previously-unconfigured repo, all of the following should
 
 1. `ls docs/agents/` shows `README.md`, `issue-tracker.md`, `triage-labels.md`, `output-format.md`, `review.md`, `lifecycle-initiative.md`, `domain.md`.
 2. The link under “Integration branches” in `docs/agents/README.md` resolves to the chosen integration-branch ADR. A rerun reuses the same ADR.
-3. `CLAUDE.md` (or `AGENTS.md`) has a bare `## Agent skills` block that points at `docs/agents/README.md` and names the tracker — no inline restatement of labels, branches, domain, lifecycle, or output format.
-4. `grep -rn "<owner>/<repo>" docs/` returns nothing.
-5. `gh label list` includes all seven state labels, `in-progress`, the four `size:*` labels, the three category labels (including `cleanup`), and the five `wayfinder:*` labels.
+3. `CLAUDE.md` (or `AGENTS.md`) links the workflow and interview setting. Check the stored choice matches Section C and a rerun preserves it.
+4. No template placeholders remain in the generated files.
+5. `gh label list` includes all seven state labels, `in-progress`, the four `size:*` labels, the three category labels (including `cleanup`), `roadmap` and the five `wayfinder:*` labels.
 6. `/wayfinder`, `/triage`, and `/decompose` against fresh work run without complaining about missing doc paths.
 
 ## What this skill does NOT do

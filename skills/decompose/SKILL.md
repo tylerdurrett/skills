@@ -12,7 +12,7 @@ Tier-aware decomposition. Reads the input spec's `size:*` label and produces chi
 | `size:initiative` | `size:feature` children                                   |
 | `size:feature`    | `size:slice` children                                     |
 | `size:slice`      | None. Plan implementation steps internally in auto-slice. |
-| `size:task`       | None. If ready, recommend `auto-slice <N>` here.          |
+| `size:task`       | None. If ready, recommend `implement <N>` here.           |
 
 Run [triage](../triage/SKILL.md#per-spec-triage) inline for child issues, then [check](../check/SKILL.md) on the parent. Never create task issues to plan a slice.
 
@@ -49,7 +49,7 @@ If size or bookkeeping is missing, run inline triage and reroute by size. If the
 ### 3. Ground the decomposition
 
 Read `CONTEXT.md` if present and respect ADRs in the touched area. Use the project's domain glossary throughout.
-Inspect linked prototype verdicts and distinguish must-preserve behavior from throwaway details.
+Inspect and, when useful, run linked prototype winners. Distinguish required behavior from exploratory details.
 
 Get up to speed on the project's goals, roadmap, and completed work. The children should fulfill the issue's goals and contribute to the broader objectives through thoughtful, well-designed code and polished UI where relevant.
 
@@ -180,7 +180,7 @@ GitHub permits one parent per child. A 422 may indicate an existing link here or
 Manual end-to-end checklist.
 
 1. **Feature.** Child slices have `size:slice`, branch declarations and the right readiness labels. The parent has `in-progress`. Check runs automatically.
-2. **Slice or task.** No child issues are created. For ready work, recommend `auto-slice` in a fresh session for a slice or here for a task.
+2. **Slice or task.** No child issues are created. For ready work, recommend `implement <N>` in a fresh session for a slice or here for a task.
 3. **Inspect a child body.** First line is `**Part of:** #<P>` (case-sensitive). Body matches the [`/to-spec` template](../to-spec/SKILL.md#body-templates) for the child tier.
 4. **Native sub-issue panel.** `gh issue view <P>` lists each new child in its Sub-issues panel. Auto-rollup count reflects open/closed state.
 5. **Re-run on the same parent.** Existing children are preserved; new children are appended only. A failed attachment leaves the same issue pending until a verified retry.

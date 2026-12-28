@@ -2,7 +2,7 @@
 
 What every workflow skill prints to the user when its run is complete. The format is deliberately tight and consistent so the maintainer can pick up the next step without re-reading prose.
 
-Use the syntax for the current host in **every** command recommendation, including examples copied from skills. Give Codex users `@decompose 42` and Claude users `/decompose 42`. Preserve the issue or PR number and requested scope. If the host is unknown, use the skill name in prose.
+Use the syntax for the current host in **every** command recommendation, including examples copied from skills. Give Codex users `@implement 42` and Claude users `/implement 42` when it’s time to build. Preserve the issue or PR number, requested scope and constraints. If the host is unknown, use the skill name in prose.
 
 ## The three-block template
 
@@ -81,9 +81,9 @@ Use current state, including comments, dependencies and open PRs. If asked “wh
 | Aligned initiative or feature with no breakdown or only a partial one | `decompose` to complete and verify the plan |
 | Existing plan with missing or stale verification | `check` to review and repair it |
 | Initiative with features | Align or decompose the next unblocked feature. Check the outcome with the user when complete. |
-| Verified feature with ready slices | `auto-feature` in a fresh session |
-| Ready slice | `auto-slice` in a fresh session |
-| Ready task | `auto-slice` in this session with one implementation agent |
+| Verified feature or named subset with ready slices | `implement` in a fresh session |
+| Ready slice | `implement` in a fresh session |
+| Ready task | `implement` in this session with one implementation agent |
 | Slice PR in an active auto-feature run | The feature lead runs finish automatically after [review and checks](../../.agents/skills/auto-feature/SKILL.md#land-each-slice). Report the merge and issue closure or the blocker. |
 | Other open PR | Resolve substantive findings first. When ready, suggest `finish` on the next eligible PR in dependency order. |
 | Landed work | Name the next unblocked item or parent ready to finish. Omit a recommendation if done. |
@@ -93,7 +93,7 @@ Use current state, including comments, dependencies and open PRs. If asked “wh
 - Keep alignment, prototyping and spec capture together. Save decisions and links before any handoff.
 - Before decomposition, consider remaining context when visible. After a long discussion or when room is tight, recommend a fresh session or compaction **before** starting. Never invent token counts.
 - When running auto-slice directly, strongly recommend a fresh session for a slice. Tasks can stay here.
-- For auto-feature in an existing conversation, stop before changes. Give the fresh-session command and wait for an explicit override to continue here. A new session starting with the command or an approved combined run needs no further restart.
+- For auto-feature in an existing conversation, stop before changes. Give the fresh-session `implement` command and wait for an explicit override to continue here. A new session starting with the command or an approved combined run needs no further restart.
 
 ## Local preview
 
@@ -145,7 +145,7 @@ Decomposed and verified feature #82 as four slices (#83–#86).
 - branch declared: feature/issue-82-csv-export
 - new slices: #83, #84, #85, #86
 
-> Start a fresh session with `@auto-feature 82` to implement the four verified slices.
+> Start a fresh session with `@implement 82` to build the four verified slices.
 ```
 
 ### A direct `/finish` run at the slice tier

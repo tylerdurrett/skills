@@ -1,6 +1,6 @@
 # UI Prototype
 
-Generate **several radically different UI variations** on a single route, switchable from a floating bottom bar. The user flips between variants in the browser, picks one (or steals bits from each), then throws the rest away.
+Generate **several radically different UI variations** with a common entry point, switchable from a floating bottom bar. The user flips between variants in the browser, picks one (or steals bits from each), then throws the rest away.
 
 If the question is about logic/state rather than what something looks like — wrong branch. Use [LOGIC.md](LOGIC.md).
 
@@ -11,9 +11,11 @@ If the question is about logic/state rather than what something looks like — w
 - "Try a different layout for the settings screen."
 - Any time the user would otherwise spend a day picking between three vague mockups in their head.
 
+For workflow decisions, include the pages people use to reach the work and return to where they started. Keep the selected variant active throughout the journey.
+
 ## Two sub-shapes — strongly prefer sub-shape A
 
-A UI prototype is much easier to judge when it's **butting up against the rest of the app** — real header, real sidebar, real data, real density. A throwaway route on its own is a vacuum: every variant looks fine in isolation. Default to sub-shape A whenever there's a plausible existing page to host the variants. Only reach for sub-shape B if the prototype genuinely has no nearby home.
+A UI prototype is much easier to judge when it's **butting up against the rest of the app** — real header, real sidebar, realistic synthetic data and density. A throwaway route on its own is a vacuum: every variant looks fine in isolation. Default to sub-shape A whenever there's a plausible existing page to host the variants. Only reach for sub-shape B if the prototype genuinely has no nearby home.
 
 ### Sub-shape A — adjustment to an existing page (preferred)
 
@@ -96,13 +98,13 @@ Put the switcher in one component colocated with the prototype variants. Do not 
 
 ### 5. Hand it over
 
-Surface the URL (and the `?variant=` keys). The user will flip through whenever they get to it. The interesting feedback is usually **"I want the header from B with the sidebar from C"** — that's the actual design they want.
+Follow [share and review](SKILL.md#share-and-review) for each revision. Use a free port and match the local auth origin. Sign in if needed and test the requested variant through the surrounding workflow. Provide the verified local URL, `?variant=` keys and one concrete task. Include synthetic sign-in instructions privately if needed. Keep credentials and machine-specific addresses out of shared records.
 
 ### 6. Capture the answer and clean up
 
 Once a variant has won, capture which variant won and why, then archive the prototype as [SKILL.md](SKILL.md) describes. If the decision combines pieces of several variants, first assemble a runnable `Winner` variant that makes the decision exact.
 
-Keep the full set of variants and the switcher on the dedicated prototype branch. Carry the immutable winning reference and must-preserve decisions into the production spec. A later production workflow rewrites the winner; no prototype route, variant, or switcher lands on `main`.
+Keep only authorized variants and switcher options on the shared branch. For a partial handoff, rebuild the approved selection from a [clean shared baseline](SKILL.md#share-and-review) and verify the outgoing history excludes private versions. Carry the immutable winning reference and must-preserve decisions into the production spec. A later production workflow rewrites the winner; no prototype route, variant, or switcher lands on `main`.
 
 ## Anti-patterns
 

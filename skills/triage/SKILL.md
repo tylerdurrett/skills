@@ -1,6 +1,6 @@
 ---
 name: triage
-description: Verifies issue size, declares integration branches, seeds initiative progress, applies the next state and clears `needs-triage`. Use inline during spec capture or decomposition, when triaging a hand-created issue, or when asked what to work on next.
+description: Verifies issue size, declares integration branches, seeds initiative progress, applies the next state and clears `needs-triage`. Use inline during spec capture or decomposition, when triaging a hand-created issue, when asked what to work on next or what’s waiting on someone.
 ---
 
 # Triage
@@ -16,13 +16,18 @@ For label vocabulary see [docs/agents/triage-labels.md](../../../docs/agents/tri
 The maintainer's request shape picks the mode:
 
 - **Per-spec triage** handles “triage #42” or “move #42 to ready-for-agent”. A request to talk through an idea or issue starts [grill-with-docs](../grill-with-docs/SKILL.md) first.
-- **Show what needs attention** covers “what needs my attention?”, “what's ready for agents?” and triage without an issue. The [backlog survey](#backlog) ends with one recommendation.
+- **Interview queue** for “What’s waiting on me?” or “Anything for me to review?” Check relevant local drafts. For GitHub interviews use [Wayfinder discovery](../wayfinder/SKILL.md#find-the-discussion) read-only for the signed-in user. Group their own work and active handoffs by interview. Link the next question, review or plan confirmation. Separate blocked work and its blockers. If nothing is due, say so. Never launch a prototype, claim, edit or publish on a status request.
+  - Count only verified requests, never assignments or visible drafts alone. When `video-feedback` is installed, include relevant incoming feedback separately and count explicit requests once.
+- **Show what needs attention** includes the interview queue separately from the implementation backlog and covers “what needs my attention?”, “what's ready for agents?” and triage without an issue. The [backlog survey](#backlog) ends with one recommendation.
 
 ## Per-spec triage
 
-Before any per-spec path, fetch the issue's labels. If any starts with `wayfinder:`, refuse without edits and route it to `/wayfinder`; Wayfinder artifacts are pre-spec decision work, not members of the sized lifecycle.
+Before any per-spec path, fetch the issue's labels. Leave [`roadmap`](../../../docs/agents/README.md#roadmaps) issues untouched. Route `wayfinder:*` issues to `/wayfinder` without edits.
 
-Leave closed issues alone. During an interview, record confirmed answers incrementally on the existing issue. Keep `needs-grilling` until the user confirms alignment and `to-spec` finalizes that same issue.
+Leave closed issues alone. Check for an interview even if the map link is missing.
+
+- During `to-spec` or its existing check, finish inline intake for aligned, unheld work with verified links. Return blockers to the caller without starting another publication or review.
+- On other paths, including quick overrides, if interview publication is held or incomplete, keep the issue out of readiness even after plan confirmation. Return to [the coordinator](../grill-with-docs/SKILL.md) to honor holds and resume [to-spec](../to-spec/SKILL.md#wayfinder-handoff) on that issue, repairing links and verifying publication.
 
 ### 1. Gather context
 
@@ -72,7 +77,7 @@ Respect intentional holds. Keep active issues `in-progress` without state labels
 
 #### Standalone slice review
 
-Apply this step only before moving an unstarted `size:slice` to `ready-for-agent` when bookkeeping confirmed no native parent and no `**Part of:**` line. A failed lookup or conflicting link leaves intake pending. Skip all other sizes and attached slices. [Decompose](../decompose/SKILL.md#verify-automatically) reviews a breakdown once on its parent.
+Before moving an unstarted `size:slice` to `ready-for-agent`, run this review if it has no parent or its verified parent is a `roadmap`. Failed lookups, conflicting links or an unattached `**Part of:**` leave intake pending. [Decompose](../decompose/SKILL.md#verify-automatically) reviews slices under a feature together.
 
 1. Keep `needs-triage` until review completes. If `check` called triage, even via `to-spec`, return to that review now. Never start a nested review.
 2. In direct triage and during [to-spec](../to-spec/SKILL.md), automatically run [check](../check/SKILL.md) in slice mode on the saved issue number. Include the confirmed decisions and prototype verdict.
@@ -84,8 +89,8 @@ Apply this step only before moving an unstarted `size:slice` to `ready-for-agent
 
 | Size | New state | Next step |
 | ---- | --------- | --------- |
-| `size:task` | `ready-for-agent` | `auto-slice <N>` here with one implementation agent. Keep the original issue. |
-| `size:slice` | `ready-for-agent` | `auto-slice <N>` in a fresh session. Plan steps internally without task issues. |
+| `size:task` | `ready-for-agent` | `implement <N>` here with one implementation agent. Keep the original issue. |
+| `size:slice` | `ready-for-agent` | `implement <N>` in a fresh session. Plan steps internally without task issues. |
 | `size:feature` / `size:initiative` | *(no state label)* | `decompose <N>` if the breakdown is incomplete. Otherwise follow the [current plan](../../../docs/agents/output-format.md#next-step). |
 
 A spec that fails the step-2 tier-completeness check never reaches this table — it lands in the non-happy path (`needs-info` / `needs-grilling`) until its missing sections are filled.
@@ -136,11 +141,11 @@ Use the next action from step 5 or the [current state](../../../docs/agents/outp
 
 ## Backlog
 
-Survey open specs read-only. Honor filters such as `cleanup`, skip Wayfinder artifacts and present these buckets in order.
+Survey open specs read-only. Honor filters such as `cleanup`. Skip Wayfinder artifacts and `roadmap` issues, including in drift checks. Treat direct children of roadmaps as standalone specs. Present these buckets in order.
 
 1. **Pending triage** — raw notes or interrupted intake. Sort by size descending (initiative first, then feature, slice, task). Recommend `triage <N>` for unfinished bookkeeping.
 
-2. **`needs-grilling`** — issues awaiting alignment, oldest first. Group by parent. Recommend `grill-with-docs <N>` or triage if the maintainer confirms the decisions are already settled.
+2. **`needs-grilling`** — issues awaiting alignment, oldest first. Group by parent. Recommend `grill-with-docs <N>` or triage if alignment is already verified.
 
 3. **Active work (`in-progress`)** — group by parent. Show the auto-rollup (`X of Y children shipped`), open PRs and blockers. For an existing slice with legacy task children, surface those still open in dependency order.
 
@@ -156,9 +161,9 @@ Survey open specs read-only. Honor filters such as `cleanup`, skip Wayfinder art
 
 Show counts and a one-line summary per spec. Recommend one concrete next action in priority order, skipping blocked work.
 
-1. Active work → [next eligible step](../../../docs/agents/output-format.md), including `auto-feature` in a fresh session for verified, ready features or `finish` for reviewed PRs.
-2. A `ready-for-agent` `size:task` → `auto-slice <N>` in this session.
-3. A ready slice → `auto-slice <N>` in a fresh session. An undecomposed ready feature or initiative → `decompose <N>`.
+1. Active work → [next eligible step](../../../docs/agents/output-format.md), including `implement <N>` in a fresh session for verified, ready features or `finish` for reviewed PRs.
+2. A `ready-for-agent` `size:task` → `implement <N>` in this session.
+3. A ready slice → `implement <N>` in a fresh session. An undecomposed ready feature or initiative → `decompose <N>`.
 4. A `needs-triage` spec → `triage <N>`.
 5. A `needs-grilling` spec → `grill-with-docs <N>`.
 
@@ -166,7 +171,7 @@ Parked specs never feed the priority chain. The natural next child under a paren
 
 ## Quick state override
 
-If the maintainer says "move #42 to ready-for-agent", trust them and apply the label directly after confirming what you're about to do. Skip grilling and the bookkeeping checks. If no size label is set, ask which to apply. Respect lifecycle exclusivity.
+After the [per-spec interview check](#per-spec-triage), if the maintainer says "move #42 to ready-for-agent", apply the label directly after confirming what you're about to do. Skip grilling and the bookkeeping checks. If no size label is set, ask which to apply. Respect lifecycle exclusivity.
 
 ## Needs-info template
 
@@ -214,9 +219,9 @@ Also check the following cases.
 - **Standalone slice.** Capture and direct triage each run one review before readiness. Incomplete review holds the issue. A repair through triage resumes the same review.
 - **Other routes.** Triaging a feature triggers zero reviews. Decomposing it triggers one parent review, regardless of the number of child slices.
 - **Tier-incomplete spec.** A spec missing a required section for its tier (step 2's table) does not reach `ready-for-agent` — it is filled inline from the alignment context, or dropped to `needs-info` / `needs-grilling` naming the missing sections. A `size:slice` with no `## Acceptance criteria` must never leave triage as `ready-for-agent`.
-- **`needs-grilling` spec.** Confirmed decisions accumulate on the same issue. Clear the label after alignment, or explain in a comment when alignment was already established.
+- **`needs-grilling` spec.** Preserve the interview record. Clear the label after verified publication on the same issue.
 - **Hand-created spec lacking a size label.** Triage proposes a size, applies it after confirmation, then proceeds with the bookkeeping pass.
-- **Handwritten note aligned as a tiny fix.** Inline capture labels the original issue `size:task` and `ready-for-agent` and recommends `auto-slice <N>` here. No separate triage request or sub-issues.
+- **Handwritten note aligned as a tiny fix.** Inline capture labels the original issue `size:task` and `ready-for-agent` and recommends `implement <N>` here. No separate triage request or sub-issues.
 - **Show-attention mode.** `/triage` with no arguments prints the buckets in order and ends with one concrete next-step recommendation embedded in prose (not the three-block template).
 
 Only standalone per-spec runs print their own handoff.

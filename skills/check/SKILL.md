@@ -42,7 +42,7 @@ Apply [inline triage](../triage/SKILL.md#per-spec-triage) for missing size or se
 
 - **Missing issue.** `gh issue view` errored (404, network, auth). Surface the error verbatim and exit.
 - **Closed spec.** `state` is `CLOSED`. Exit.
-- **Invalid input.** Require an open spec on the tracker. Reject a branch, file path, PR URL or Wayfinder ticket.
+- **Invalid input.** Require an open spec on the tracker. Reject a branch, file path, PR URL, roadmap or Wayfinder ticket before inline triage.
 - **Missing size or coverage section.** If evidence cannot fill the gap, name what is missing and request the needed information or decision. Never pass an incomplete spec.
 
 | Mode       | Required body section          |
@@ -58,7 +58,7 @@ If `## Out of Scope` or `## Out of scope` is absent, continue the coverage revie
 
 ## Fetching children
 
-For an initiative or feature, read direct children in native order. For a slice or task with a parent, read the parent and relevant siblings. Include any legacy task children of a slice. Set `parent` to the issue number whose children you’re reading.
+For an initiative or feature, read direct children in native order. For a slice or task with a spec parent, read the parent and relevant siblings. A verified [roadmap](../../../docs/agents/README.md#roadmaps) parent supplies context only. Review its direct children as standalone work, without inferring a branch, sibling dependencies or build order from the roadmap. Include any legacy task children of a slice. Set `parent` to the issue number whose children you’re reading.
 
 ```bash
 gh api --paginate "repos/{owner}/{repo}/issues/$parent/sub_issues"
@@ -130,7 +130,7 @@ The highest-value check. Every concrete claim about existing code in the slice b
 
 Before grounding any code assertion, establish WHICH branch's code the spec builds on and inspect FILE CONTENTS AT THAT REF — not the ambient working tree. The working tree's current branch is NOT a safe proxy for the spec's baseline: it is often on `main`, which lacks in-flight feature code, so a file or symbol that is absent there may be fully present on the branch the slice actually builds on.
 
-At each level verify the native parent against `**Part of:** #<P>`. Use the verified native parent even if the body line is missing. Flag conflicting parents, a declared but unattached parent or a failed lookup as blockers. Never guess a parent or fall back to `main` on a lookup error.
+At each level verify the native parent against `**Part of:** #<P>`. Use the verified native parent even if the body line is missing. Flag conflicting parents, a declared but unattached parent or a failed lookup as blockers. Never guess a parent or fall back to `main` on a lookup error. Stop the branch search before any verified roadmap parent.
 
 Pick the baseline ref in this order:
 
@@ -197,9 +197,9 @@ Sanity-check the task's `## Acceptance criteria`:
 - Flag missing verification ("how does the executing agent know they're done?").
 - Flag vague or non-actionable items.
 
-### Sibling-context checks (only when a parent exists)
+### Sibling-context checks (spec parents only)
 
-When the parent was fetched, two additional narrow checks run:
+With a verified spec parent, run two additional checks.
 
 - **Lightweight sequencing.** Flag references to a symbol, helper, or schema change provided by a later open sibling. Verify delivery before crediting a closed sibling.
 - **AC duplication or drift.** If this task's `## Acceptance criteria` repeats or contradicts the parent's `## Acceptance criteria` or any sibling's ACs, flag as `concern`.
@@ -241,15 +241,14 @@ Settle everything you can from the spec, codebase and [domain docs](../../../doc
 
 - It would change what the spec promises: its scope, its behaviour, the intent of an acceptance criterion, or what is out of scope.
 - Two reasonable fixes lead to materially different work, and nothing documented chooses between them.
-- The rounds are not converging: a finding returns after you fixed it, or each round surfaces as much as the last.
 
 Finish everything that does not depend on the answer first, then group the remaining questions unless an interview is needed. For each one, say what is wrong, what the options are, and which you recommend.
 
-For open design decisions, flag affected unstarted issues `needs-grilling` once publication is verified, preserve active `in-progress` labels and suggest a prototype where useful. Use [grill-with-docs](../grill-with-docs/SKILL.md#incremental-capture) for design interviews. Save each confirmed answer on the same issue before the next question. After confirmed alignment, run [to-spec](../to-spec/SKILL.md) with inline triage on that issue before rechecking.
+For open design decisions, return the affected issue to [grill-with-docs](../grill-with-docs/SKILL.md) to resume its interview and finalize that issue. Resume this review after alignment without starting another check.
 
 ## Recheck and hand off
 
-Reread the saved issues. After substantive changes, repeat with fresh reviewers, up to three rounds total. Failed writes, incomplete checks, unreviewed fixes and unresolved decisions block implementation. Never weaken requirements to pass.
+Reread the saved issues. After every substantive change, repeat the [review loop](../../../docs/agents/review.md) with fresh reviewers until the final spec passes or further progress requires the user's help. Failed writes, incomplete checks, unreviewed fixes and unresolved decisions block implementation. Never weaken requirements to pass.
 
 If [standalone slice triage](../triage/SKILL.md#standalone-slice-review) is waiting, return the final result to step 3 of that review once, even when a direct check needed triage or to-spec to repair the issue. Resume state selection without starting another check.
 

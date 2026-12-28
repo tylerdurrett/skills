@@ -33,7 +33,7 @@ When the user states how something works, check whether the code agrees. If you 
 
 ### Update CONTEXT.md inline
 
-When a term is resolved, update `CONTEXT.md` right there. Don't batch these up: capture them as they happen. Use the format in [CONTEXT-FORMAT.md](./CONTEXT-FORMAT.md).
+Capture each resolved term immediately. During interviews return proposed glossary and ADR text to the coordinator for the topic history or private draft. Outside interviews edit `CONTEXT.md` directly. Use the format in [CONTEXT-FORMAT.md](./CONTEXT-FORMAT.md).
 
 `CONTEXT.md` should be totally devoid of implementation details. Do not treat it as a spec, scratchpad, or repository for implementation decisions. It is a glossary and nothing else.
 
@@ -49,4 +49,4 @@ If any of the three is missing, skip the ADR. Use the format in [ADR-FORMAT.md](
 
 ## Capture safely
 
-Preserve unrelated edits and staging. After plan confirmation, [grill-with-docs](../grill-with-docs/SKILL.md#commit-the-glossary) automatically commits and pushes the interview’s `CONTEXT.md` changes. On `main` that push includes all local commits. For other commits and pushes, ask first unless already authorized. Leave ambiguous branch or overlap cases local.
+Preserve unrelated edits and staging. After alignment [grill-with-docs](../grill-with-docs/SKILL.md#commit-the-glossary) publishes only this interview’s authorized changes. For other commits and pushes, ask first unless already authorized. Leave ambiguous branch or overlap cases local.

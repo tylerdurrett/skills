@@ -40,32 +40,36 @@ Four issue sizes and the PR that delivers the work.
 Every lifecycle issue on the tracker is a **spec**, regardless of tier;
 the size label is what tells you which tier it sits at. A slice can sit
 under a feature or stand alone. Both use the same implementation flow.
-Wayfinder maps and tickets are pre-spec decision work outside this
-hierarchy.
+Optional roadmap issues group specs of any size without affecting
+build order or branches. Wayfinder maps and topics track decisions
+outside this hierarchy.
 
 ## The loop
 
-**Optionally before the loop**, for a foggy, multi-session idea:
+1. **`/grill-with-docs`** interviews you one decision at a time, using
+   the project glossary, code and prior decisions. It recommends a
+   prototype for most UI changes. Review the exact runnable revision
+   before recording your verdict.
 
-- **`/wayfinder`** maps the fog into decision tickets, each sized to one
-  100K-token agent session, and resolves them with supporting skills such
-  as **`/research`**, **`/grilling`**, **`/domain-modeling`**, and
-  **`/prototype`**. Once the map is clear, it hands off to `/to-spec`.
+   Setup asks once where to save interviews. GitHub uses **`/wayfinder`**
+   at every size. Related questions share a topic issue. You can pick
+   up the conversation from another machine. Local keeps the working
+   conversation on this machine. Say “keep this private” in either
+   mode to prevent publication until you explicitly authorize it.
 
-**Once at the top**, per idea:
+   You can finish the interview alone. Ask for advice, delegate a
+   decision, request review or pass the rest to another person when
+   useful. Only a request or project rule brings someone else in.
+   Ask “What’s waiting on me?” to check your queue without changes.
+   Optional **`/video-feedback`** turns review recordings into local
+   notes and shares only what you request.
 
-1. **`/grill-with-docs`** interviews you about the idea, weighing it
-   against `CONTEXT.md` and the project's ADRs. Sharpens vocabulary,
-   surfaces gaps, updates docs inline as decisions resolve.
-   Each answer is saved on the issue or in a local draft as you go.
-   Expect a delegated **`/prototype`** for most UI changes if you agree.
-   After alignment, the agent automatically commits only this interview’s
-   confirmed `CONTEXT.md` edits on `main` or the branch carrying the work,
-   then pushes to the matching remote branch. On `main`, the push includes
-   every unpushed commit on local `main`.
-2. After you confirm the plan, **`/to-spec`** automatically creates or
-   updates a GitHub spec. It explains the size so you can override it
-   and checks any inferred parent with you.
+   For a decision without a project spec, name the destination when
+   you start a standalone **`/wayfinder`** map and stop there.
+2. After confirmation and any required permission, **`/to-spec`**
+   creates or updates the GitHub spec. It checks inferred parents
+   with you and explains the size. Only authorized glossary and ADR
+   changes are published from a clean copy of the remote branch.
 3. **`/triage`** runs inline. It checks the size, declares integration
    branches, seeds initiative progress and assigns the next state.
    For a standalone slice it runs **`/check`** automatically before
@@ -79,21 +83,20 @@ hierarchy.
   It runs **`/check`** automatically. Independent reviewers challenge
   the plan, the agent fixes verified problems and reviewers recheck.
   You decide open product questions. You can also run `/check` yourself.
-- For a feature, start a fresh session with **`/auto-feature`**. Continuing
-  in an existing conversation needs your explicit go-ahead. If slices
-  are missing, you can choose planning only, planning plus implementation
-  or stop. A single slice or task routes to `/auto-slice`.
-- For a slice, start a fresh session with **`/auto-slice`**.
-- For a task, run **`/auto-slice`** here. One implementation agent is enough.
-
-**`/auto-slice`** delegates implementation for every slice or task and
-opens one PR per issue.
+- Run **`/implement <N>`** for ready work. A task stays in this
+  session. Start fresh for a slice, feature or selected set of slices.
+  Feature work in an existing conversation needs your go-ahead.
+- **`/auto-slice`** handles a task or one slice. **`/auto-feature`**
+  handles a feature or a named subset. Both delegate implementation.
+  For a missing breakdown choose planning only, planning plus
+  implementation or stop.
 
 **Review and land.**
 
 Both automation skills run **`/review-pr`** unless you opt out. Fresh
 reviewers check correctness, quality, security, cloud costs and tests.
-You can also request a review yourself.
+Reviewers recheck material fixes until clean or blocked. The lead
+runs full suites after fixes. You can also request a review yourself.
 
 During **`/auto-feature`**, each requested slice gets its own PR review.
 As each passes review and checks, the feature lead runs **`/finish`**
@@ -105,7 +108,9 @@ For a whole feature, expect a separate **`/review-pr`** on the full
 feature PR against `main` and a local URL when there's a web flow to try.
 A named subset stops after the requested slices. The final feature PR
 and direct **`/auto-slice`** PRs wait for you to run **`/finish`**.
-Initiatives close manually when you decide the Definition of done is met.
+A direct **`/finish`** request authorizes merging that PR and cleaning
+up once the checks pass. Deployment is separate. Initiatives close
+manually when you decide the Definition of done is met.
 
 ## The labels
 
@@ -124,8 +129,7 @@ Four orthogonal axes on every spec:
 - **Category axis** (`bug` / `enhancement` / `cleanup`): optional, for
   filtering.
 
-The mutually exclusive **`wayfinder:*`** labels classify pre-spec maps
-and decision tickets separately; they are not a fifth lifecycle axis.
+The **`roadmap`** and **`wayfinder:*`** labels sit outside these axes.
 
 ## Integration branches
 
@@ -152,7 +156,7 @@ work. Preview the integrated feature before landing it on `main`.
 ## Where to start right now
 
 - **You have work in progress:** run **`/triage`** with no arguments.
-- **You have a foggy, multi-session idea:** run **`/wayfinder`**.
+- **You have a ready task, slice or feature** — run **`/implement <N>`**.
 - To explore an idea, ask the agent to talk it through.
 - **You're not sure:** run **`/triage`** with no arguments.
 ```

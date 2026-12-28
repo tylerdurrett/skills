@@ -64,11 +64,11 @@ If the host project has no task runner, just put the command at the top of the p
 
 ### 6. Hand it over
 
-Give the user the run command. They'll drive it themselves; the interesting moments are when they say "wait, that shouldn't be possible" or "huh, I assumed X would be different" — those are the bugs in the _idea_, which is the whole point. If they want new actions added, add them. Prototypes evolve.
+Follow [share and review](SKILL.md#share-and-review) for each revision. Run the exact scenario and give the command, inputs and expected transitions. They'll drive it themselves; the interesting moments are when they say "wait, that shouldn't be possible" or "huh, I assumed X would be different" — those are the bugs in the _idea_, which is the whole point. If they want new actions added, add them. Prototypes evolve.
 
 ### 7. Capture the answer and the prototype
 
-Once the prototype has answered its question, name the decisive scenarios and their expected transitions, then archive the entire prototype as [SKILL.md](SKILL.md) describes. Carry those scenarios and the immutable reference into the production spec. The implementation agent rewrites the validated model under normal production standards; it does not lift the untested prototype module wholesale.
+Once the prototype has answered its question, name the decisive scenarios and their expected transitions, then archive the authorized revision as [SKILL.md](SKILL.md) describes. Carry the approved scenarios and immutable reference into the production spec. The implementation agent rewrites the validated model under normal production standards; it does not lift the untested prototype module wholesale.
 
 ## Anti-patterns
 

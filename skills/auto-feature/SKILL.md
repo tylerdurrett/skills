@@ -20,11 +20,13 @@ Build the full dependency DAG from native dependencies, `Blocked by #<N>` and th
 - **Whole feature, missing or partial breakdown** — recommend [decompose](../decompose/SKILL.md). Offer **decompose and verify only**, **decompose, verify and implement**, or **stop**. Only the combined choice continues to implementation.
 - **Whole feature, existing plan** — run check if the `<!-- decomposition-check -->` result is missing, incomplete or stale.
 
-Refresh the DAG after plan changes. Require a verified plan and settled prototype decisions. Pause for meaningful product questions and suggest grilling or another prototype where useful. Follow established patterns for minor details.
+Refresh the DAG after plan changes. Require a verified plan and settled prototype decisions. Route meaningful product questions to [the affected interview](../grill-with-docs/SKILL.md) before resuming that work. Follow established patterns for minor details.
 
 ## Orchestrate
 
-Resolve any [pending glossary publication](../grill-with-docs/SKILL.md#commit-the-glossary) before branching. Verify the feature's [integration branch](../../../docs/agents/README.md#integration-branches). On startup and resume, match requested slices to existing PRs across all states. For a merged PR, verify it landed and resume any unfinished [cleanup](../finish/SKILL.md#p7-final-cleanup) before scheduling work. Never infer delivery from a closed issue alone.
+Continue through the requested handoff unless further progress requires the user's decision or help. Resolve failures and follow the [review loop](../../../docs/agents/review.md) for specs, slices and the feature PR without a round limit. Keep independent work moving.
+
+Resolve any [pending glossary publication](../grill-with-docs/SKILL.md#commit-the-glossary) before branching dependent work. Verify the feature's [integration branch](../../../docs/agents/README.md#integration-branches). On startup and resume, match requested slices to existing PRs across all states. For a merged PR, verify it landed and resume any unfinished [cleanup](../finish/SKILL.md#p7-final-cleanup) before scheduling work. Never infer delivery from a closed issue alone.
 
 Give each remaining slice its own worktree and a fresh subagent to lead it. Pass the [auto-slice instructions](../auto-slice/SKILL.md), constraints and any explicit opt-outs. Leave the user's checkout undisturbed.
 
@@ -45,7 +47,7 @@ As feature lead, process each requested slice PR as soon as it passes, one merge
 Verify the [combined result](../../../docs/agents/README.md#integration-branches). Review the full diff and evidence yourself against every requested acceptance criterion and the feature goal, including after fixes.
 
 - **Whole feature** — once all required slices land, open or update one draft PR from the feature branch to `main` with `Closes #<F>`. Reconcile an existing preview draft instead of opening a duplicate. For an explicit merge hold, use a [preview branch](../../../docs/agents/README.md#integration-branches) for that draft.
-- **Every whole-feature draft** — as feature lead, run a **separate [review-pr](../review-pr/SKILL.md) on the complete feature PR** with fresh reviewers, even after every slice passed. Only an explicit feature review opt-out skips this review. Always run [final checks](../review-pr/SKILL.md#final-checks) against current `main`. Leave the PR open for the user in its worktree and recommend `finish` only when ready.
+- **Every whole-feature draft** — as feature lead, run a **separate [review-pr](../review-pr/SKILL.md) on the complete feature PR** with fresh reviewers, even after every slice passed. Only an explicit feature review opt-out skips this review. Require [final checks](../review-pr/SKILL.md#final-checks) against current `main` even on opt-out. Reuse matching passes from the feature review. Leave the PR open for the user in its worktree and recommend `finish` only when ready.
 - **Named subset** — preview the requested result locally. Do not open or promote a feature PR.
 
 Keep blocked or held work visibly incomplete. Leave one running [local preview URL](../../../docs/agents/output-format.md#local-preview). Report each PR, review and checks, landed commits, outstanding issues and blockers. Never merge the feature to `main` or deploy.

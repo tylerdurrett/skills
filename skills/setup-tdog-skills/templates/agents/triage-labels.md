@@ -1,6 +1,6 @@
 # Issue Labels
 
-Lifecycle specs are labeled along four orthogonal axes: **size** (what tier the work sits at), **state** (where it sits in the maintainer-review workflow), **lifecycle** (whether active work has begun), and **category** (what kind of work the issue represents). Most specs need a value on the first two; the third is set automatically by lifecycle skills; the fourth is optional and applied opportunistically. Wayfinder artifacts are the pre-spec exception described below.
+Lifecycle specs are labeled along four orthogonal axes: **size** (what tier the work sits at), **state** (where it sits in the maintainer-review workflow), **lifecycle** (whether active work has begun), and **category** (what kind of work the issue represents). Most specs need a value on the first two; the third is set automatically by lifecycle skills; the fourth is optional and applied opportunistically. Wayfinder artifacts and [roadmaps](README.md#roadmaps) stay outside these axes.
 
 ## Vocabulary
 
@@ -16,7 +16,7 @@ Every lifecycle issue on the tracker is a **spec**. [Triage](../../.agents/skill
 | Initiative | A directed effort toward an outcome. Groups multiple features. Closes manually.               |
 | Feature    | A meaningful unit of user-facing value. Decomposes into slices. Has an integration branch.    |
 | Slice      | A vertical cut, demoable end-to-end in one PR. The agent plans its steps internally. |
-| Task       | A small, self-contained change. When ready, recommend `auto-slice` here with one implementation agent. |
+| Task       | A small, self-contained change. When ready, recommend `implement` here with one implementation agent. |
 
 A slice can sit under a feature or stand alone. Both use the same implementation workflow.
 
@@ -30,7 +30,7 @@ Apply exactly one `size:*` label to each sized spec.
 | `size:feature`    | Multi-slice feature. Decomposes into `size:slice` children. Has an integration branch. |
 | `size:slice`      | Vertical cut with its own integration branch. Never generate task issues for a slice. |
 | `size:task`       | A small change that needs no breakdown. A handwritten GitHub note can qualify. |
-| *(none)*          | Drift. `/to-spec` always picks a size at publish; absence indicates a legacy or hand-created spec that `/triage` should size. |
+| *(none)*          | Triage unsized specs. Leave `roadmap` and `wayfinder:*` issues unsized. |
 
 A feature contains multiple slices. An initiative contains multiple features. If a candidate decomposition would yield exactly one child, the parent should have been sized one tier smaller. Right-sizing is iterative.
 
@@ -54,7 +54,7 @@ The seven labels are mutually exclusive. Use at most one, and none while `in-pro
 
 `to-spec` and `decompose` run triage inline to declare integration branches for features and slices, seed the initiative progress comment, apply state and clear any `needs-triage`.
 
-Default generated features to `needs-grilling` unless already aligned. Use it on unstarted slices with open decisions. Save confirmed answers incrementally on the issue and keep the label until alignment is confirmed. If already settled, explain why another interview is unnecessary. For active work record blockers explicitly while preserving `in-progress`.
+Default generated features to `needs-grilling` unless already aligned. Use it on unstarted slices with open decisions. Save confirmed answers in the [interview record](README.md#project-interviews) and keep the label until aligned publication. If already settled, explain why another interview is unnecessary. For active work record blockers explicitly while preserving `in-progress`.
 
 `deferred` differs from `wontfix` in that the issue stays open as a tracking ticket and is expected to come back into the queue eventually. The unparking move is `deferred` → `needs-triage`.
 
@@ -89,16 +89,16 @@ Raw `cleanup` notes can arrive with `needs-triage`. Keep the category for non-ur
 
 ## Wayfinder classification (`wayfinder:*`)
 
-Wayfinder maps and decision tickets are optional pre-spec artifacts outside the canonical hierarchy and four axes. Each carries exactly one of these mutually exclusive labels and no size, state, lifecycle, or category label.
+Wayfinder maps and decision tickets are GitHub planning artifacts outside the canonical hierarchy and four axes. Each carries exactly one of these mutually exclusive labels and no size, state, lifecycle, or category label.
 
 | Label                   | Meaning                                                       |
 | ----------------------- | ------------------------------------------------------------- |
-| `wayfinder:map`         | Shared index for one decision-mapping effort.                 |
+| `wayfinder:map`         | Index for one interview or standalone map.                 |
 | `wayfinder:research`    | Decision waits on primary-source facts.                       |
 | `wayfinder:prototype`   | Decision waits on an artifact and explicit human verdict.    |
-| `wayfinder:grilling`    | Decision requires a live, one-question-at-a-time interview.   |
+| `wayfinder:grilling`    | Topic for a one-question-at-a-time interview.   |
 | `wayfinder:task`        | Prerequisite action needed to decide, never destination work. |
 
 ## Label inventory
 
-All seven state-axis labels, the `in-progress` lifecycle label, the four `size:*` labels, the three category labels, and the five `wayfinder:*` labels live on `<owner>/<repo>`. Edit the right-hand column above if labels are renamed.
+All seven state-axis labels, the `in-progress` lifecycle label, the four `size:*` labels, the three category labels, `roadmap` and the five `wayfinder:*` labels live on `<owner>/<repo>`. Edit the right-hand column above if labels are renamed.
