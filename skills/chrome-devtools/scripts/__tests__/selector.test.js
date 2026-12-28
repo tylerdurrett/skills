@@ -73,6 +73,27 @@ describe('parseSelector', () => {
   });
 
   describe('Security Validation', () => {
+    it('should reject the javascript scheme even without a function call', () => {
+      assert.throws(
+        () => parseSelector('//a[@href="javascript:"]'),
+        /XPath injection detected.*javascript:/i
+      );
+    });
+
+    it('should reject event-handler attributes even when empty', () => {
+      for (const attribute of ['onclick', 'onload', 'onerror']) {
+        assert.throws(
+          () => parseSelector(`//*[@${attribute}=""]`),
+          { message: `XPath injection detected: ${attribute}=` }
+        );
+      }
+    });
+
+    it('should allow ordinary data attributes with similar names', () => {
+      const selector = '//button[@data-onclick="example"]';
+      assert.deepStrictEqual(parseSelector(selector), { type: 'xpath', selector });
+    });
+
     it('should block javascript: injection', () => {
       assert.throws(
         () => parseSelector('//button[@onclick="javascript:alert(1)"]'),

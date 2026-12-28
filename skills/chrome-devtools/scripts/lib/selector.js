@@ -19,6 +19,13 @@ const ALLOWED_XPATH_FUNCTIONS = [
   'last', 'position', 'id', 'lang', 'comment', 'processing-instruction', 'node'
 ];
 
+const BLOCKED_XPATH_PATTERNS = [
+  /\bjavascript:/i,
+  /<script\b/i,
+  /(?<![\w.:-])on(?:error|load|click)\s*=/i,
+  /\b(?:eval|function|constructor)\s*\(/i
+];
+
 /**
  * Parse and validate selector
  * @param {string} selector - CSS or XPath selector
@@ -67,6 +74,14 @@ function validateXPath(xpath) {
   }, []));
   if (nestingDepth > 5) {
     throw new Error('XPath too deeply nested: max 5 levels allowed');
+  }
+
+  // Report the documented patterns before checking individual XPath functions.
+  for (const pattern of BLOCKED_XPATH_PATTERNS) {
+    const match = pattern.exec(xpath);
+    if (match) {
+      throw new Error(`XPath injection detected: ${match[0]}`);
+    }
   }
 
   // Extract and validate function calls using allowlist

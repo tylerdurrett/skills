@@ -6,7 +6,7 @@ license: Apache-2.0
 
 # Chrome DevTools Agent Skill
 
-Browser automation via executable Puppeteer scripts. All scripts output JSON for easy parsing.
+Browser automation via Puppeteer 25. Requires Node.js 22.12.0 or newer. All scripts output JSON for easy parsing.
 
 ## Quick Start
 

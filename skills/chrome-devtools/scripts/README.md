@@ -1,6 +1,6 @@
 # Chrome DevTools Scripts
 
-CLI scripts for browser automation using Puppeteer.
+These scripts use Puppeteer 25 and require Node.js 22.12.0 or newer.
 
 **CRITICAL**: Always check `pwd` before running scripts.
 

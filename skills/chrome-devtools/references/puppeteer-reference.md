@@ -209,7 +209,7 @@ await page.click('.button');
 // Click with options
 await page.click('.button', {
   button: 'left',           // or 'right', 'middle'
-  clickCount: 1,            // 2 for double-click
+  count: 1,                 // 2 for double-click
   delay: 100                // Delay between mousedown and mouseup
 });
 

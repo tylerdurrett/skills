@@ -19,7 +19,7 @@ let pageInstance = null;
  * Launch or connect to browser
  */
 export async function getBrowser(options = {}) {
-  if (browserInstance && browserInstance.isConnected()) {
+  if (browserInstance?.connected) {
     log('Reusing existing browser instance');
     return browserInstance;
   }
