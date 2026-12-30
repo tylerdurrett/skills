@@ -1,0 +1,4 @@
+interface:
+  display_name: "Review Video"
+  short_description: "Watch a cut and leave timestamped notes locally"
+  default_prompt: "Use $review-video to give me a local review player for this cut."

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Import Footage"
+  short_description: "File selected recordings with a video project"
+  default_prompt: "Use $import-footage to file the finished takes for this edit and verify the move."

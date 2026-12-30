@@ -1,0 +1,4 @@
+interface:
+  display_name: "Transcribe"
+  short_description: "Get readable transcripts and local word timings"
+  default_prompt: "Use $transcribe to make a word-timed transcript of this recording."

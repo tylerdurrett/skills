@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Review</title>
+<style>
+:root { color-scheme: dark; --ink:#f3ebdc; --soft:#c7c4bc; --accent:#ffda87; --edge:#3b3833;
+  font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; background:#10100f;color:var(--ink) }
+* {box-sizing:border-box} body {margin:0 auto;max-width:2100px;padding:0 3vw 2rem}
+h1,h2,p {margin:0} h1 {font-size:clamp(17px,1.5vw,24px);font-weight:600;letter-spacing:-.02em}
+h2 {font-size:18px;font-weight:550} header,.row,form,nav {display:flex;align-items:center;gap:14px}
+header {min-height:86px;justify-content:space-between} header svg {color:var(--accent);flex:none}
+code,time,.mono {font:12px ui-monospace,Menlo,monospace;letter-spacing:.02em; font-variant-numeric:tabular-nums}
+.tag {color:var(--accent);font-weight:550;text-transform:uppercase;letter-spacing:.1em}
+main {display:grid;grid-template-columns:minmax(0,1fr) clamp(325px,28vw,490px);gap:2vw}
+video {aspect-ratio:16/9;background:#07080a;display:block;width:100%;max-height:calc(100dvh - 302px);object-fit:contain;border-radius:10px}
+button,input,textarea,select {border:1px solid var(--edge);border-radius:7px;background:#292722;color:inherit;font:inherit;padding:9px 14px}
+button,select {cursor:pointer;font-size:14px;font-weight:500} button:hover,select:hover {background:#3d3832}
+button:disabled {opacity:.46;cursor:default} :focus-visible {outline:2px solid var(--accent);outline-offset:-2px}
+aside {display:flex;flex-direction:column;background:#1a1917;border:1px solid #36332d;border-radius:12px;overflow:hidden;max-height:calc(100dvh - 116px);min-height:440px}
+nav {border-bottom:1px solid var(--edge);gap:0} nav button {background:none;padding:17px 0;border:none;border-radius:0;flex:1;color:var(--soft)}
+nav button[aria-pressed=true] {box-shadow:inset 0 -2px var(--accent);color:var(--ink)}
+#list {position:relative;overflow:auto;flex:1;min-height:0;scrollbar-color:#40414a transparent;scrollbar-width:thin;padding:5px 0 9px}
+#list button {width:100%;text-align:left;display:grid;grid-template-columns:66px 1fr;gap:7px;border:0;border-radius:0;
+padding:11px 16px;background:none;align-items:baseline;line-height:1.52;font-weight:400;color:#dfd9d0;overflow-wrap:anywhere}
+#list time {color:#979aa9} #list button:hover {background:#302d27}
+#list .active {background:#38291e;color:white;box-shadow:inset 3px 0 var(--accent)}
+#list .active time {color:var(--accent)}
+#list h3 {font-size:14px;margin:16px 16px 5px 16px;font-weight:600}
+#list .comment {display:flex;border-bottom:1px solid var(--edge);align-items:flex-start;white-space:pre-wrap}
+#list .remove {width:auto;display:block;padding:10px;color:var(--soft);font-size:18px}
+#list p {padding:1rem;color:var(--soft);font-size:14px}
+#search {margin:14px 14px 5px;background:#101115;font-size:14px}
+.space {justify-content:space-between} .chapter {margin:14px 0;align-items:center}
+#rate {padding:6px 10px;font-size:13px} .chapter .mono {color:var(--accent)}
+form {padding:12px;background:#1a1917;border:1px solid var(--edge);border-radius:10px;gap:10px}
+textarea {width:100%;padding:6px;background:none;border:none;resize:vertical;min-height:40px;font-size:14px}
+form button {white-space:nowrap;background:var(--accent);color:#241504} form button:hover {background:#ffe1a0}
+#pos {padding-left:5px;color:var(--accent)} .helper {font-size:12px;color:var(--soft);margin:10px 2px;gap:6px;flex-wrap:wrap}
+#source {font-size:11px;color:var(--soft)} #list button{scroll-margin-block:10px} #storage {font-size:12px;padding:10px 14px;border-top:1px solid var(--edge);color:var(--soft)}
+header,.helper{flex-wrap:wrap;padding-block:10px}
+h1,#source,#list span{overflow-wrap:anywhere}
+#list .comment>button:first-child{flex:1;min-width:0}
+video:focus-visible {outline:2px solid var(--accent)}
+@media(max-width:870px) {main{display:block}aside{height:58dvh;min-height:280px}header{min-height:72px}video{max-height:68dvh}
+  header svg {display:none}.row{gap:8px}header button{font-size:12px;padding:9px}
+  h2 {font-size:16px}body {padding:0 12px 12px}form{padding:5px}}
+@media(max-width:545px){header{gap:0} header .row{width:100%;justify-content:space-between} header .row:first-child{padding-bottom:12px} .chapter{align-items:flex-start} form{gap:7px}}
+</style>
+
+<header>
+  <div class="row">
+    <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><path fill="currentColor" d="M2 5h8v18H2zm11 0 14 9-14 9z"/></svg>
+    <h1></h1>
+  </div>
+  <div class="row"><span id="version" class="tag mono"></span><button id="export">Export notes ↓</button></div>
+</header>
+<main>
+  <section>
+    <video controls preload="metadata" playsinline src="review.mp4" aria-label="Review cut"></video>
+    <div class="row space chapter">
+      <div class="row"><span class="mono" id="num"></span><h2 id="title"></h2></div>
+      <select id="rate" aria-label="Playback speed"><option>1×</option><option>1.25×</option><option>1.5×</option><option>2×</option></select>
+    </div>
+    <form>
+      <time id="pos"></time>
+      <textarea rows="1" aria-label="Add feedback" placeholder="Leave a note at this time…" maxlength="4000"></textarea>
+      <button>Add note</button>
+    </form>
+    <div class="row helper space"><span>Space to play · C to comment · ⌘ / Ctrl + Return to save</span><code id="source"></code></div>
+  </section>
+  <aside>
+    <nav aria-label="Review">
+      <button id="chapters">Chapters</button>
+      <button id="transcript">Transcript</button>
+      <button id="notes">Notes</button>
+    </nav>
+    <input id="search" type="search" placeholder="Find a phrase…" aria-label="Search transcript" hidden>
+    <div id="list"></div>
+    <div id="storage" role="status"></div>
+  </aside>
+</main>
+<script>
+const {title, version, key, chapters, lines, sources} = __DATA__;
+const $ = selector => document.querySelector(selector);
+const video = $('video'), input = $('textarea'), list = $('#list'), search = $('#search');
+const storageKey = 'review-' + key;
+const label = 'Cut ' + version;
+const pad = number => String(number).padStart(2, '0');
+function stamp(time) {
+  const ticks = Math.round(time * 100);
+  return pad(Math.floor(ticks / 6000)) + ':' + pad(Math.floor(ticks / 100) % 60) + '.' + pad(ticks % 100);
+}
+function current(rows, time) {
+  return rows.findLast(row => row.at <= time);
+}
+function source(time) {
+  const clip = current(sources, time);
+  if (!clip?.name) return '';
+  return clip.name + ' · ' + stamp((clip.start ?? 0) + (time - clip.at) * (clip.speed ?? 1));
+}
+function element(tag, text, className) {
+  const node = document.createElement(tag);
+  if (text) node.textContent = text;
+  if (className) node.className = className;
+  return node;
+}
+let tab, pinned, active, notes = [], saved = true;
+try {
+  notes = JSON.parse(localStorage.getItem(storageKey) || '[]');
+} catch {
+  saved = false;
+}
+document.title = title + ' · ' + label;
+$('h1').textContent = title;
+$('#version').textContent = label;
+$('#chapters').hidden = !chapters.length;
+$('#transcript').hidden = !lines.length;
+
+function update() {
+  const time = video.currentTime;
+  const chapter = current(chapters, time);
+  $('#title').textContent = chapter?.title || 'Review';
+  $('#num').textContent = chapter ? pad(chapters.indexOf(chapter) + 1) : '';
+  $('#pos').textContent = stamp(pinned ?? time);
+  $('#source').textContent = source(pinned ?? time);
+  if (tab === 'notes' || (tab === 'transcript' && search.value)) return;
+  const row = tab === 'chapters' ? chapter : current(lines, time);
+  if (active === row) return;
+  active?.node.classList.remove('active');
+  active = row;
+  if (row) {
+    row.node.classList.add('active');
+    if (!list.matches(':hover')) list.scrollTop = row.node.offsetTop - list.clientHeight / 3;
+  }
+}
+
+function save() {
+  try {
+    localStorage.setItem(storageKey, JSON.stringify(notes, ['at', 'text']));
+    saved = true;
+  } catch {
+    saved = false;
+  }
+  show('notes');
+}
+
+function show(next) {
+  tab = next;
+  active = null;
+  list.replaceChildren();
+  list.scrollTop = 0;
+  for (const button of document.querySelectorAll('nav button')) {
+    button.setAttribute('aria-pressed', String(button.id === tab));
+  }
+  $('#notes').textContent = 'Notes · ' + notes.length;
+  $('#export').disabled = !notes.length;
+  search.hidden = tab !== 'transcript';
+  const rows = {chapters, transcript: lines, notes}[tab];
+  let heading;
+  for (const row of rows) {
+    if (tab === 'transcript') {
+      if (!row.text.toLowerCase().includes(search.value.toLowerCase())) continue;
+      const chapter = current(chapters, row.at);
+      if (chapter && chapter !== heading) list.append(element('h3', chapter.title));
+      heading = chapter;
+    }
+    const button = element('button');
+    row.node = button;
+    button.append(element('time', stamp(row.at)), element('span', row.text || row.title));
+    button.title = source(row.at);
+    button.onclick = () => { video.currentTime = row.at; update(); };
+    if (tab === 'notes') {
+      const remove = element('button', '×', 'remove');
+      remove.setAttribute('aria-label', 'Remove note at ' + stamp(row.at));
+      remove.onclick = () => {
+        if (!confirm('Remove this note?')) return;
+        notes = notes.filter(note => note !== row);
+        save();
+      };
+      const entry = element('div', '', 'comment');
+      entry.append(button, remove);
+      list.append(entry);
+    } else {
+      list.append(button);
+    }
+  }
+  if (!list.childElementCount) {
+    list.append(element('p', tab === 'notes' ? 'Pause at a moment you want to change and add a note under the player.' : 'No matching lines.'));
+  }
+  $('#storage').textContent = saved ? 'Notes stay in this browser. Export them to share with your editor.' : 'Storage unavailable. Export notes before closing.';
+  update();
+}
+
+for (const button of document.querySelectorAll('nav button')) button.onclick = () => show(button.id);
+search.oninput = () => show('transcript');
+$('#rate').onchange = event => video.playbackRate = parseFloat(event.target.value);
+video.ontimeupdate = video.onseeked = update;
+input.onfocus = () => { video.pause(); pinned ??= video.currentTime; update(); };
+input.onblur = () => { if (!input.value.trim()) { pinned = null; update(); } };
+input.onkeydown = event => {
+  if ((event.metaKey || event.ctrlKey) && event.key === 'Enter') {
+    event.preventDefault();
+    $('form').requestSubmit();
+  }
+};
+$('form').onsubmit = event => {
+  event.preventDefault();
+  const text = input.value.trim();
+  if (!text) return input.focus();
+  const note = {at: pinned ?? video.currentTime, text};
+  notes.push(note);
+  notes.sort((a, b) => a.at - b.at);
+  input.value = '';
+  input.blur();
+  pinned = null;
+  save();
+  note.node.scrollIntoView({block: 'nearest'});
+};
+$('#export').onclick = () => {
+  const body = ['# ' + document.title];
+  for (const note of notes) {
+    const context = [current(chapters, note.at)?.title, source(note.at)].filter(Boolean);
+    body.push('**' + stamp(note.at) + '**  ' + context.join(' · ') + '  \n' + note.text);
+  }
+  const link = element('a');
+  link.href = URL.createObjectURL(new Blob([body.join('\n\n')], {type: 'text/markdown'}));
+  link.download = title + ' - ' + label + ' notes.md';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1500);
+};
+document.addEventListener('keydown', event => {
+  if (event.ctrlKey || event.metaKey || event.altKey || event.target.matches('input,textarea,select')) return;
+  if (event.key.toLowerCase() === 'c') {
+    event.preventDefault();
+    input.focus();
+  }
+  if (event.code === 'Space' && (!event.target.matches('video,button') || event.target.matches('#list button:not(.remove)'))) {
+    event.preventDefault();
+    video.paused ? video.play() : video.pause();
+  }
+});
+show(chapters.length ? 'chapters' : lines.length ? 'transcript' : 'notes');
+const start = Number(new URLSearchParams(location.search).get('t'));
+if (Number.isFinite(start) && start > 0) video.currentTime = start;
+</script>
+</html>

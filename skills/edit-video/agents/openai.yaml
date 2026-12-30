@@ -1,0 +1,4 @@
+interface:
+  display_name: "Edit Video"
+  short_description: "Shape footage and renders into a finished video"
+  default_prompt: "Use $edit-video to help me turn these clips into a video."

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Apply LUT"
+  short_description: "Compare Apple Log 2 looks and export Rec. 709 video"
+  default_prompt: "Use $apply-lut to apply the LUT to my new iPhone footage."

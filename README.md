@@ -105,8 +105,15 @@ Initiatives group features. Features break down into slices. Each slice delivers
 
 ### Media
 
+Install these individually. Use the project's own layout and keep its source files with the project. A shared `incoming/` can hold recordings, feedback and other assets. File only the items for the current request.
+
 | Skill | What it does |
 | --- | --- |
+| [edit-video](skills/edit-video/) | Work with an agent on the story, rough cut, revisions and finished video. |
+| [import-footage](skills/import-footage/) | Move selected finished takes into a project's originals without overwriting files. |
+| [transcribe](skills/transcribe/) | Transcribe English recordings locally with word timings on Apple silicon. |
+| [review-video](skills/review-video/) | Make an offline player for a cut with timestamped notes, chapters and optional transcripts. |
+| [apply-lut](skills/apply-lut/) | Compare looks and export Apple Log 2 footage to Rec. 709 on a Mac. |
 | [explainer-video](skills/explainer-video/) | Make a 30-60s hand-drawn collage-style explainer video with TTS narration, rendered as a 4K mp4. |
 
 ## Credit

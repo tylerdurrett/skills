@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LUT Studio</title>
+<style>
+  :root { color-scheme:dark; --accent:#d4f793; --muted:#a6a7ac; --line:#303135; --panel:#1b1c20; }
+  * { box-sizing:border-box }
+  body { margin:0; background:#101113; color:#f2f3f3; font:14px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif }
+  button,select,input { color:inherit; font:inherit; border:none; background:none; cursor:pointer; margin:0 }
+  button { display:flex; align-items:center; justify-content:center; gap:7px; border-radius:7px; padding:8px }
+  button:hover { background:#27282c; color:white }
+  :focus-visible { outline:2px solid var(--accent); outline-offset:3px }
+  svg { display:block; width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linejoin:round; stroke-linecap:round }
+  header,nav,main,.controls,.stage,.badge,h2 { display:flex; align-items:center }
+  header { height:74px; padding:0 3vw; border-bottom:1px solid var(--line); gap:13px }
+  h1,h2 { font-weight:600; font-size:20px; margin:0; letter-spacing:-.6px }
+  h1 { white-space:nowrap }
+  .mark { display:flex; gap:2px; transform:skew(-16deg); height:25px; margin-right:1px }
+  .mark i { width:7px; background:#fc977b; border-radius:2px }
+  .mark i:nth-child(2) { background:#fbda91 }
+  .mark i:last-child { background:var(--accent) }
+  #file { margin-left:8px; padding-left:20px; border-left:1px solid #424348; color:#bbbdc0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:13px }
+  nav { margin-left:auto; padding:4px; background:#1e1f22; border-radius:10px; gap:2px }
+  nav button { padding:8px 14px; font-size:13px; font-weight:500; color:#bcbec2 }
+  nav [aria-pressed=true] { background:#3a3b40; color:white; box-shadow:0 1px 4px #0003 }
+  main { min-height:calc(100dvh - 74px); justify-content:center; gap:clamp(22px,3vw,60px); padding:24px 3vw }
+  .viewer { min-width:0; width:min(100%,calc((100dvh - 190px) * var(--ratio) * 2 + 12px),1190px) }
+  .stage { position:relative; justify-content:center; gap:12px; margin:auto; cursor:pointer; user-select:none }
+  figure { position:relative; margin:0; flex:1 1 0; min-width:0; border-radius:10px; overflow:hidden; background:#1e1f21 }
+  canvas { display:block; width:100%; height:auto }
+  .badge { position:absolute; top:12px; left:12px; gap:8px; background:#0b0d11cf; border:1px solid #ffffff26; backdrop-filter:blur(10px); padding:7px 10px; border-radius:7px; max-width:92%; font-size:13px; font-weight:500 }
+  .badge b { font:600 11px ui-monospace,monospace; color:#17191b; background:#ddd; border-radius:3px; padding:2px 5px }
+  .badge span { overflow:hidden; white-space:nowrap; text-overflow:ellipsis }
+  .grade b { background:var(--accent) }
+  select { appearance:none; padding-right:19px; min-width:0; outline-offset:0 }
+  .badge svg { width:15px; pointer-events:none; position:absolute; right:9px }
+  .controls { gap:14px; padding:16px 0 0; color:#e4e5e7 }
+  .controls button { padding:7px }
+  #play { background:var(--accent); border-radius:50%; color:#141917; width:38px; height:38px; flex:none }
+  #play svg { fill:currentColor; stroke-width:1 }
+  time,kbd,.count { font:12px ui-monospace,"SFMono-Regular",monospace; color:#c3c5c8 }
+  #seek { flex:1; min-width:20px; height:22px; appearance:none; background:linear-gradient(90deg,var(--accent) var(--played,0%),#434448 var(--played,0%)) center / 100% 4px no-repeat }
+  #seek::-webkit-slider-thumb { appearance:none; height:12px; width:12px; border-radius:50%; background:var(--accent) }
+  aside { width:322px; flex:none; align-self:center }
+  h2 { justify-content:space-between; font-size:22px; margin-bottom:19px }
+  .count { color:var(--muted); padding:4px 7px; border:1px solid var(--line); border-radius:6px }
+  #looks { display:grid; gap:9px; max-height:max(385px,calc(100dvh - 285px)); overflow:auto }
+  #looks button { text-align:left; justify-content:flex-start; gap:14px; background:var(--panel); border:1px solid var(--line); border-radius:11px; padding:9px 14px 9px 9px }
+  #looks button:hover { background:#292a2d }
+  #looks [aria-pressed=true] { background:#242a20; border-color:var(--accent) }
+  #looks [aria-pressed=true] strong,#looks [aria-pressed=true] kbd { color:var(--accent) }
+  #looks canvas { flex:none; width:clamp(58px,7.8vh,78px); aspect-ratio:1; background:#303135; border-radius:6px }
+  strong { display:block; font-weight:600; font-size:16px; letter-spacing:-.25px; overflow-wrap:anywhere }
+  small { display:block; font-size:12px; line-height:1.45; color:#afb1b6; margin-top:4px }
+  kbd { margin-left:auto; border-radius:5px; padding:3px 6px; border:1px solid #ffffff25; color:var(--muted) }
+  p { border-top:1px solid var(--line); margin:18px 0 0; padding-top:16px; font-size:13px; color:var(--muted); line-height:1.55 }
+  p b { color:#e0e2e5; font-weight:500 }
+  [data-mode=solo] figure:first-child, [hidden] { display:none !important }
+  body:not([data-mode=compare]) .stage { max-width:calc((100dvh - 190px) * var(--ratio)) }
+  [data-mode=wipe] figure:nth-child(2) { position:absolute; inset:0; pointer-events:none; background:none }
+  [data-mode=wipe] #after { clip-path:inset(0 0 0 var(--cut)) }
+  [data-mode=wipe] .badge { max-width:46% }
+  [data-mode=wipe] .grade { left:auto; right:12px }
+  #divider { position:absolute; inset:0 auto 0 var(--cut); width:2px; background:white; box-shadow:0 0 4px #0008; pointer-events:none }
+  #divider span { position:absolute; top:50%; transform:translate(-50%,-50%); border-radius:50%; background:white; color:black; padding:7px }
+  #wipe { position:absolute; left:0; width:100%; top:52px; bottom:0; height:calc(100% - 52px); opacity:0; cursor:ew-resize; touch-action:none }
+  #error { color:#ffb999; text-align:center }
+  @media(max-width:900px) {
+    main { flex-direction:column; justify-content:flex-start }
+    .viewer,aside { width:min(100%,calc((100dvh - 245px) * var(--ratio) * 2 + 12px)) }
+    #looks { grid-template-columns:repeat(auto-fit,minmax(125px,1fr)); max-height:none }
+    #looks button { flex-direction:column; padding:8px; text-align:center; gap:8px }
+    #looks canvas { width:100%; aspect-ratio:1.4; object-fit:cover }
+    small,kbd { display:none }
+    strong { font-size:13px }
+    h2 { font-size:18px; margin-bottom:12px }
+  }
+  @media(max-width:630px) {
+    header { height:62px; gap:8px }
+    h1 { font-size:17px }
+    .mark { height:19px }
+    .mark i { width:5px }
+    nav button { padding:7px; font-size:12px }
+    nav svg,#file { display:none }
+    .stage { gap:5px }
+    .badge { font-size:11px; padding:5px 6px; gap:4px; top:6px; left:5px }
+    .badge svg { right:4px }
+    .controls { gap:7px }
+    main { padding-top:14px; min-height:auto }
+    #looks { grid-template-columns:repeat(3,1fr) }
+    #play { width:32px; height:32px }
+  }
+</style>
+<body data-mode="compare">
+<header>
+  <div class="mark" aria-hidden="true"><i></i><i></i><i></i></div>
+  <h1>LUT Studio</h1><span id="file"></span>
+  <nav aria-label="Comparison mode">
+    <button data-view="compare" aria-pressed="true"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="8" height="16" rx="1"/><rect x="14" y="4" width="8" height="16" rx="1"/></svg>Compare</button>
+    <button data-view="wipe" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M12 2v20"/></svg>Wipe</button>
+    <button data-view="solo" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/></svg>Solo</button>
+  </nav>
+</header>
+<main>
+  <section class="viewer" aria-label="Player">
+    <div class="stage" style="--cut:50%">
+      <figure><canvas id="before"></canvas>
+        <label class="badge"><b>A</b><select id="reference" aria-label="Reference look"></select>
+        <svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></label>
+      </figure>
+      <figure><canvas id="after"></canvas><div class="badge grade"><b>B</b><span id="chosen"></span></div></figure>
+      <div id="divider" hidden><span><svg viewBox="0 0 24 24"><path d="m8 7-5 5 5 5m8-10 5 5-5 5"/></svg></span></div>
+      <input id="wipe" type="range" aria-label="Wipe position" value="50" hidden>
+    </div>
+    <div class="controls">
+      <button id="play" title="Play (Space)" aria-label="Play"><svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8Z"/></svg></button>
+      <time id="current">0:00</time><input id="seek" type="range" value="0" step="0.001" aria-label="Seek"><time id="end">0:00</time>
+      <button id="sound" title="Mute (M)" aria-label="Mute"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path id="waves" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
+      <button id="expand" aria-label="Full screen" title="Full screen"><svg viewBox="0 0 24 24"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/></svg></button>
+    </div>
+    <div id="error" role="alert"></div>
+  </section>
+  <aside>
+    <h2>Look library <span class="count"></span></h2>
+    <div id="looks"></div>
+    <p>Choose a look for <b>B</b>. Set <b>A</b> to <b>Rec. 709</b> to see what a creative LUT changes after conversion.</p>
+  </aside>
+</main>
+<video id="video" playsinline preload="auto" loop hidden></video>
+<script>
+const {clip, width, height, columns, views} = __SETTINGS__;
+const $ = selector => document.querySelector(selector);
+const video = $('#video'), ref = $('#reference'), seek = $('#seek'), wipe = $('#wipe');
+const before = $('#before'), after = $('#after'), library = $('#looks');
+const modes = document.querySelectorAll('nav button');
+let selected = 1;
+
+document.title = clip + ' • LUT Studio';
+$('#file').textContent = clip;
+document.body.style.setProperty('--ratio', width / height);
+$('.count').textContent = String(views.length - 1).padStart(2,'0');
+for (const canvas of [before, after]) {
+  canvas.width = width;
+  canvas.height = height;
+}
+
+function draw(canvas, i, thumb = false) {
+  const x = (i % columns) * width, y = Math.floor(i / columns) * height;
+  const size = Math.min(width, height);
+  const region = thumb ? [x + (width-size)/2, y + (height-size)*.28, size, size] : [x,y,width,height];
+  canvas.getContext('2d').drawImage(video, ...region, 0, 0, canvas.width, canvas.height);
+}
+function format(seconds) {
+  return Math.floor(seconds/60) + ':' + String(Math.floor(seconds%60)).padStart(2,'0');
+}
+function paint() {
+  if (video.readyState < 2) return;
+  draw(before, ref.selectedIndex);
+  draw(after, selected);
+  seek.value = video.currentTime;
+  seek.style.setProperty('--played', (100 * video.currentTime / video.duration) + '%');
+  $('#current').textContent = format(video.currentTime);
+}
+function thumbnails() {
+  library.querySelectorAll('canvas').forEach((canvas, i) => draw(canvas, i+1, true));
+}
+function choose(i) {
+  selected = i;
+  $('#chosen').textContent = views[i].name;
+  Array.from(library.children).forEach((btn,j) => btn.setAttribute('aria-pressed', i === j+1));
+  paint();
+}
+views.forEach(({name,note}, i) => {
+  ref.add(new Option(name));
+  if (!i) return;
+  const button = document.createElement('button');
+  button.innerHTML = '<canvas width="160" height="160"></canvas><div><strong></strong><small></small></div>';
+  button.querySelector('strong').textContent = name;
+  button.querySelector('small').textContent = note;
+  if (i < 10) {
+    const key = document.createElement('kbd');
+    key.textContent = i;
+    button.append(key);
+  }
+  button.onclick = () => choose(i);
+  library.append(button);
+});
+choose(1);
+ref.onchange = () => { paint(); ref.blur(); };
+modes.forEach(btn => btn.onclick = () => {
+  const mode = btn.dataset.view;
+  document.body.dataset.mode = mode;
+  modes.forEach(b => b.setAttribute('aria-pressed', b === btn));
+  $('#divider').hidden = wipe.hidden = mode !== 'wipe';
+  paint();
+});
+wipe.oninput = () => $('.stage').style.setProperty('--cut', wipe.value + '%');
+seek.oninput = () => { video.currentTime = Number(seek.value); };
+function toggle() {
+  if (video.paused) video.play().catch(err => $('#error').textContent = err.message);
+  else video.pause();
+}
+$('#play').onclick = toggle;
+before.onclick = after.onclick = toggle;
+video.onplay = video.onpause = () => {
+  const label = video.paused ? 'Play' : 'Pause';
+  $('#play').setAttribute('aria-label',label);
+  $('#play').title = label + ' (Space)';
+  $('#play path').setAttribute('d', video.paused ? 'M7 4l13 8-13 8Z' : 'M6 5h4v14H6zM14 5h4v14h-4z');
+  if (video.paused) { paint(); thumbnails(); }
+};
+$('#sound').onclick = () => {
+  video.muted = !video.muted;
+  const label = video.muted ? 'Unmute' : 'Mute';
+  $('#sound').setAttribute('aria-label',label);
+  $('#sound').title = label + ' (M)';
+  $('#waves').setAttribute('d',video.muted ? 'm16 9 6 6m0-6-6 6' : 'M16 8q4 4 0 8m3-11q7 7 0 14');
+};
+$('#expand').hidden = !document.fullscreenEnabled;
+$('#expand').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+document.onkeydown = e => {
+  if (e.altKey || e.ctrlKey || e.metaKey || e.target === ref) return;
+  if (e.code === 'Space') { e.preventDefault(); toggle(); }
+  if (e.key.toLowerCase() === 'm') $('#sound').click();
+  if (/^[1-9]$/.test(e.key) && +e.key < views.length) choose(+e.key);
+};
+video.onloadedmetadata = () => {
+  seek.max = video.duration;
+  $('#end').textContent = format(video.duration);
+};
+video.onloadeddata = video.onseeked = () => { paint(); thumbnails(); };
+video.onerror = () => $('#error').textContent = 'Playback error. ' + (video.error?.message || 'Check that preview.mp4 is next to this page.');
+if (video.requestVideoFrameCallback) {
+  function frame() { paint(); video.requestVideoFrameCallback(frame); }
+  video.requestVideoFrameCallback(frame);
+} else {
+  video.ontimeupdate = paint;
+}
+video.src = 'preview.mp4';
+</script>
+</body>
+</html>
