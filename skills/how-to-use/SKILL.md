@@ -95,8 +95,8 @@ outside this hierarchy.
 
 Both automation skills run **`/review-pr`** unless you opt out. Fresh
 reviewers check correctness, quality, security, cloud costs and tests.
-Reviewers recheck material fixes until clean or blocked. The lead
-runs full suites after fixes. You can also request a review yourself.
+Later rounds check only the fixes, so a review ends. The lead runs
+full suites after fixes. You can also request a review yourself.
 
 During **`/auto-feature`**, each requested slice gets its own PR review.
 As each passes review and checks, the feature lead runs **`/finish`**

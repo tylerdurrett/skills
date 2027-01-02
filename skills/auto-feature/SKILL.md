@@ -24,7 +24,7 @@ Refresh the DAG after plan changes. Require a verified plan and settled prototyp
 
 ## Orchestrate
 
-Continue through the requested handoff unless further progress requires the user's decision or help. Resolve failures and follow the [review loop](../../../docs/agents/review.md) for specs, slices and the feature PR without a round limit. Keep independent work moving.
+Continue through the requested handoff unless further progress requires the user's decision or help. Resolve failures and follow the [review loop](../../../docs/agents/review.md) for specs, slices and the feature PR. Keep independent work moving.
 
 Resolve any [pending glossary publication](../grill-with-docs/SKILL.md#commit-the-glossary) before branching dependent work. Verify the feature's [integration branch](../../../docs/agents/README.md#integration-branches). On startup and resume, match requested slices to existing PRs across all states. For a merged PR, verify it landed and resume any unfinished [cleanup](../finish/SKILL.md#p7-final-cleanup) before scheduling work. Never infer delivery from a closed issue alone.
 
@@ -39,7 +39,7 @@ Parallelize independent work as capacity allows. Coordinate overlaps. Start depe
 As feature lead, process each requested slice PR as soon as it passes, one merge at a time in dependency order. Do not wait for other independent slices, the combined preview or a user prompt. Honor requests to hold merges.
 
 1. Require a clean [review-pr](../review-pr/SKILL.md) on **each slice PR** and passing [final checks](../review-pr/SKILL.md#final-checks) against the current feature base. An incomplete or skipped review cannot authorize an automatic merge.
-2. Run [finish for that slice PR](../finish/SKILL.md#automatic-slice-merges) into this feature branch only. If the head or base changes, including after another slice lands, repeat review-pr and checks on the new pair before merging. Delegate repairs.
+2. Run [finish for that slice PR](../finish/SKILL.md#automatic-slice-merges) into this feature branch only. If the head or base changes, including after another slice lands, repeat the review and checks [review-pr requires](../review-pr/SKILL.md#final-checks) for the new pair before merging. Delegate repairs.
 3. Verify the merge on the feature branch and closure of the slice issue. Record the PR and merge commit. Refresh the base before the next merge. Report blockers and continue independent work.
 
 ## Hand off the integrated result
@@ -50,4 +50,4 @@ Verify the [combined result](../../../docs/agents/README.md#integration-branches
 - **Every whole-feature draft** — as feature lead, run a **separate [review-pr](../review-pr/SKILL.md) on the complete feature PR** with fresh reviewers, even after every slice passed. Only an explicit feature review opt-out skips this review. Require [final checks](../review-pr/SKILL.md#final-checks) against current `main` even on opt-out. Reuse matching passes from the feature review. Leave the PR open for the user in its worktree and recommend `finish` only when ready.
 - **Named subset** — preview the requested result locally. Do not open or promote a feature PR.
 
-Keep blocked or held work visibly incomplete. Leave one running [local preview URL](../../../docs/agents/output-format.md#local-preview). Report each PR, review and checks, landed commits, outstanding issues and blockers. Never merge the feature to `main` or deploy.
+Keep blocked or held work visibly incomplete. Leave one running [local preview URL](../../../docs/agents/output-format.md#local-preview). Report each PR, review and checks, any part a review held back and the choice it needs, landed commits, outstanding issues and blockers. Never merge the feature to `main` or deploy.

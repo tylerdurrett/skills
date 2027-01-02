@@ -63,7 +63,7 @@ Initiatives group features. Features break down into slices. Each slice delivers
 | [to-spec](skills/to-spec/) | Publish the confirmed plan on the original GitHub issue or create a new spec. Run triage inline. |
 | [triage](skills/triage/) | Verify size, declare branches, check standalone slices before readiness and recommend the next step. Also surveys the backlog and personal interview queue. |
 | [decompose](skills/decompose/) | Create features or slices, triage each child and check the breakdown. Prefer fewer, larger slices that each deliver a useful outcome. |
-| [check](skills/check/) | Review a spec or breakdown with at least two fresh independent reviewers per round. Verify findings, repair open specs and recheck. Ask for read-only mode for findings alone. |
+| [check](skills/check/) | Review a spec or breakdown with at least two fresh independent reviewers, then have the fixes rechecked. Verify findings and repair open specs. Ask for read-only mode for findings alone. |
 | [implement](skills/implement/) | Route a task or slice to `auto-slice`, or a feature or selected slices to `auto-feature`. |
 | [auto-slice](skills/auto-slice/) | Delegate all implementation and fixes for a task or slice. Verify the full change against the issue, open one PR and leave a local preview where possible. |
 | [auto-feature](skills/auto-feature/) | Merge each requested slice into the feature branch as it passes review and checks. For a full run, separately review and preview the integrated feature PR. Leave it open for the user. |

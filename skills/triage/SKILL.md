@@ -81,7 +81,7 @@ Before moving an unstarted `size:slice` to `ready-for-agent`, run this review if
 
 1. Keep `needs-triage` until review completes. If `check` called triage, even via `to-spec`, return to that review now. Never start a nested review.
 2. In direct triage and during [to-spec](../to-spec/SKILL.md), automatically run [check](../check/SKILL.md) in slice mode on the saved issue number. Include the confirmed decisions and prototype verdict.
-3. Reread the saved issue. Require a clean round on the final spec before marking it ready. Otherwise keep intake pending or apply the appropriate state below for unresolved decisions. Include rounds, repairs and blockers in the caller’s handoff. Only recommend implementation after a clean review.
+3. Reread the saved issue. Require a [clean review](../../../docs/agents/review.md) before marking it ready. Otherwise keep intake pending or apply the appropriate state below for unresolved decisions. Include rounds, repairs and blockers in the caller’s handoff. Only recommend implementation after a clean review.
 
 #### State selection
 

@@ -144,7 +144,7 @@ Install dependencies independently in each worktree. Serialize browser suites or
 
 Task branch types are `feat`, `fix`, `refactor` and `chore`.
 
-During auto-feature, the feature lead uses [finish](../../.agents/skills/finish/SKILL.md#automatic-slice-merges) to merge each requested slice into its verified feature branch as soon as review-pr and checks pass. Serialize merges and refresh the feature base. A changed base or head requires fresh review and checks. Skipped reviews block automatic merges. Start dependents from the updated feature branch. Outside prerequisites must already have landed.
+During auto-feature, the feature lead uses [finish](../../.agents/skills/finish/SKILL.md#automatic-slice-merges) to merge each requested slice into its verified feature branch as soon as review-pr and checks pass. Serialize merges and refresh the feature base. If the base or head changes, repeat the review and checks [review-pr requires](../../.agents/skills/review-pr/SKILL.md#final-checks) for the new pair. Skipped reviews block automatic merges. Start dependents from the updated feature branch. Outside prerequisites must already have landed.
 
 For a named subset, preview the requested result locally and stop before a feature PR. For a whole feature, use one draft PR from the landed feature branch to `main`. Run a separate review-pr on the integrated diff with fresh reviewers and verify the final checks once for that PR. Leave promotion to the user.
 

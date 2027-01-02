@@ -85,7 +85,7 @@ Use current state, including comments, dependencies and open PRs. If asked “wh
 | Ready slice | `implement` in a fresh session |
 | Ready task | `implement` in this session with one implementation agent |
 | Slice PR in an active auto-feature run | The feature lead runs finish automatically after [review and checks](../../.agents/skills/auto-feature/SKILL.md#land-each-slice). Report the merge and issue closure or the blocker. |
-| Other open PR | Resolve substantive findings first. When ready, suggest `finish` on the next eligible PR in dependency order. |
+| Other open PR | Resolve serious findings first. When ready, suggest `finish` on the next eligible PR in dependency order. |
 | Landed work | Name the next unblocked item or parent ready to finish. Omit a recommendation if done. |
 
 ## Sessions

@@ -70,7 +70,7 @@ Carry forward unresolved publication errors. In a full writable decomposition re
 
 ## Independent review
 
-Follow the [review loop](../../../docs/agents/review.md). Each round, give the current issues to at least two fresh subagents in parallel. Each reviews the whole scope independently and looks for counterexamples. Ask one to focus on coverage and exclusions, another on feasibility and dependency order. Reviewers apply the relevant checks below directly without delegating or invoking this skill again.
+Follow the [review loop](../../../docs/agents/review.md). In the first round, give the current issues to at least two fresh subagents in parallel. Each reviews the whole scope independently and looks for counterexamples. Ask one to focus on coverage and exclusions, another on feasibility and dependency order. Reviewers apply the relevant checks below directly without delegating or invoking this skill again.
 
 For full feature plans, apply the slice checks to each open slice. Ground concrete code claims at the slice level. For initiatives, review outcomes and dependencies without requiring a finished design for each feature.
 
@@ -213,11 +213,11 @@ Reviewers return a `## Findings` block with one substantive finding per line, or
 ```
 ## Findings
 
-- [<severity>] <one-line claim>. <ref> [<ref> ...]
-- [<severity>] <one-line claim>. <ref>
+- [<severity>] <one-line claim>. <who would meet it, how likely, what it costs>. <ref> [<ref> ...]
+- [<severity>] <one-line claim>. <who would meet it, how likely, what it costs>. <ref>
 ```
 
-Use `blocker` for missing scope or issues that break execution. Use `concern` for material ambiguity, partial coverage or drift. Cite the issue URL for coverage and the inspected file and line for code claims. Ignore tiny nits and preferences. They never justify edits, another round or a question.
+Use `blocker` for missing scope or issues that break execution. Use `concern` for material ambiguity, partial coverage or drift. A `blocker` is always [serious](../../../docs/agents/review.md#serious-or-minor-by-harm). So is a `concern` that would make the builder build the wrong thing, or stop. Cite the issue URL for coverage and the inspected file and line for code claims. Ignore tiny nits and preferences. They never justify edits, another round or a question.
 
 Merge the reviewers’ blocks into one list, treating findings that make the same claim about the same target as one finding.
 
@@ -248,10 +248,10 @@ For open design decisions, return the affected issue to [grill-with-docs](../gri
 
 ## Recheck and hand off
 
-Reread the saved issues. After every substantive change, repeat the [review loop](../../../docs/agents/review.md) with fresh reviewers until the final spec passes or further progress requires the user's help. Failed writes, incomplete checks, unreviewed fixes and unresolved decisions block implementation. Never weaken requirements to pass.
+Reread the saved issues. Have changes reviewed as the [review loop](../../../docs/agents/review.md) requires, until the review is clean or further progress requires the user's help. Failed writes, incomplete checks, unreviewed fixes and unresolved decisions block implementation. Never weaken requirements to pass.
 
 If [standalone slice triage](../triage/SKILL.md#standalone-slice-review) is waiting, return the final result to step 3 of that review once, even when a direct check needed triage or to-spec to repair the issue. Resume state selection without starting another check.
 
 For a full decomposition, maintain one short parent comment marked `<!-- decomposition-check -->` with review time, covered issues, result and blockers. A child awaiting design decisions still needs alignment even when coverage is sound.
 
-Return results to the caller or follow [the handoff rules](../../../docs/agents/output-format.md). Summarize findings resolved, rounds and remaining blockers. Link the reviewed spec and issues edited, created or notified. Recommend one next step appropriate to the actual result.
+Return results to the caller or follow [the handoff rules](../../../docs/agents/output-format.md). Summarize findings resolved, minors left, rounds and remaining blockers. Link the reviewed spec and issues edited, created or notified. Recommend one next step appropriate to the actual result.
