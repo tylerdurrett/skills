@@ -88,7 +88,7 @@ The full skill set, organized by phase of the loop. If you installed a subset, c
 | Skill        | What it does                                                                                                  |
 | ------------ | ------------------------------------------------------------------------------------------------------------- |
 | `/triage`    | Verifies size, declares integration branches, seeds initiative progress, assigns state and recommends a next move. Runs inline during capture and decomposition. Also handles raw notes, interview queues and backlog surveys. |
-| `/decompose` | Creates GitHub sub-issues for initiatives and features, then runs check. Prefer fewer, larger slices that deliver one useful demo each. Slices never generate task issues. Consider a fresh session or compaction before starting a long decomposition. |
+| `/decompose` | Creates GitHub sub-issues for initiatives and features, then runs check. Prefer fewer, larger slices that deliver one useful demo each, and give each [hard part](../../.agents/skills/auto-slice/SKILL.md#build-and-review) a slice of its own. Slices never generate task issues. Consider a fresh session or compaction before starting a long decomposition. |
 | `/check`     | Reviews outcome or story coverage, acceptance criteria, grounding, sizing and ordering. Uses [independent reviewers](review.md), repairs verified issues and rechecks. Consults you on meaningful decisions. Also works standalone. |
 
 ### Execute

@@ -66,7 +66,7 @@ Build the per-child plan using these rules:
 - **Vertical slices, not horizontal layers.** Each child cuts through every relevant layer (schema, API, UI, tests). Never a "tests only" or "migration only" child unless that's genuinely the whole shippable unit.
 - **Demoable progressions where possible.** Sequence children so each one lands a visible checkpoint. Foundational work (schema, plumbing) goes early; user-visible work follows.
 - **Reordering allowed.** Deviate from any implied sequencing in the input spec if a different order is more demoable or testable.
-- **Prefer fewer, larger slices.** When breaking a feature into slices, keep related work together when it makes one useful end-to-end demo. Split when each part delivers a distinct outcome worth demonstrating on its own. When in doubt, keep the work together.
+- **Prefer fewer, larger slices.** When breaking a feature into slices, keep related work together when it makes one useful end-to-end demo. Split when each part delivers a distinct outcome worth demonstrating on its own. When in doubt, keep the work together. The exception is a [hard part](../auto-slice/SKILL.md#build-and-review), such as people writing at once: give each one a slice of its own.
 
 Use an independent agent to check the draft decomposition and perform an adversarial review against the issue's goals and broader project context. You may also delegate the decomposition itself to an agent. Address substantive findings before presenting the breakdown to the user.
 
